@@ -4,6 +4,7 @@ import { Doc, Id } from "./_generated/dataModel";
 import { badInput, forbidden, notFound, requireAdmin, requireUser } from "./lib/auth";
 import { MAX_LOAN_DAYS, daysBetween, parseDay, rangesOverlap, todayUTC } from "./lib/dates";
 import { queueLoanNotification } from "./notifications";
+import { loanStatusValidator } from "./lib/validators";
 
 export const request = mutation({
   args: {
@@ -195,7 +196,7 @@ export const incoming = query({
 
 // admin overview, this one does show both names because moderating need it
 export const all = query({
-  args: { status: v.optional(v.string()) },
+  args: { status: v.optional(loanStatusValidator) },
   handler: async (ctx, { status }) => {
     await requireAdmin(ctx);
     const loans = await ctx.db.query("loans").order("desc").take(300);
