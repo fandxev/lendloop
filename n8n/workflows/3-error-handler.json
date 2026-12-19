@@ -1,0 +1,89 @@
+{
+  "id": "lendloopErrors01",
+  "name": "LendLoop - error handler",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "28a53117-76f2-4745-89b4-1370b7b88e34",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// same scheme as convex/lib/signing.ts\nconst crypto = require('crypto');\nfunction sign(secret, method, path, body) {\n  const ts = Math.floor(Date.now() / 1000).toString();\n  const hex = crypto.createHmac('sha256', secret).update(`${ts}.${method}.${path}.${body}`).digest('hex');\n  return { 'x-lendloop-timestamp': ts, 'x-lendloop-signature': `sha256=${hex}` };\n}\n\n// any failed run of the other workflows ends up here. log it, and report it to convex\n// so it shows in the admin \"Automation\" tab, failures should never be silent\nconst e = $json;\nconst wfName = e.workflow?.name || 'unknown workflow';\nconst msg = (e.execution?.error?.message || e.trigger?.error?.message || 'unknown error').slice(0, 300);\nconst node = e.execution?.lastNodeExecuted || '';\nconsole.error(`[lendloop error] ${wfName} failed at \"${node}\": ${msg}`);\n\nconst key = `workflow_error:${e.execution?.id || Date.now()}`;\nconst path = '/n8n/events';\nconst body = JSON.stringify({ key, kind: 'workflow_error', status: 'failed', detail: `${wfName} / ${node}: ${msg}` });\nreturn [{ json: { url: $env.LENDLOOP_CONVEX_SITE_URL + path, body, headers: { 'content-type': 'application/json', ...sign($env.N8N_TO_LENDLOOP_SECRET, 'POST', path, body) } } }];\n"
+      },
+      "id": "c6822ae9-ee9d-4635-9398-51803c9ec66e",
+      "name": "Log + sign report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={{ JSON.stringify($json.headers) }}",
+        "options": {
+          "timeout": 10000
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}"
+      },
+      "id": "b63bf470-6ac1-42c2-9862-af0d20438d4f",
+      "name": "Report to Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Log + sign report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log + sign report": {
+      "main": [
+        [
+          {
+            "node": "Report to Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {},
+  "tags": []
+}

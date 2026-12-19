@@ -1,0 +1,25 @@
+# n8n for local dev. convex runs on the host (npx convex dev), n8n reach it via host.docker.internal
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    env_file:
+      - ./n8n/.env # secrets live here, gitignored. copy from n8n/.env.example
+    environment:
+      - GENERIC_TIMEZONE=UTC
+      - TZ=UTC
+      - N8N_SECURE_COOKIE=false # local http only, turn it back on behind https
+      - N8N_DIAGNOSTICS_ENABLED=false
+      # the code nodes need node's crypto for HMAC and need to read the secrets from env
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+
+volumes:
+  n8n_data:
