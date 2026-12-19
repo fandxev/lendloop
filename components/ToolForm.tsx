@@ -35,6 +35,10 @@ export function ToolForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!v.name.trim()) {
+      setError("Please give the tool a name");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {

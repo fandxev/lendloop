@@ -4,7 +4,11 @@ import { ReactNode, useEffect } from "react";
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      // esc on an open <select> should close the dropdown, not the whole form
+      if (e.key !== "Escape" || (e.target as HTMLElement)?.tagName === "SELECT") return;
+      onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);

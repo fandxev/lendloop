@@ -6,7 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Doc } from "@/convex/_generated/dataModel";
 import { CATEGORY_LABEL, CONDITION_LABEL, errorMessage } from "@/lib/labels";
-import { Badge, Button, Empty, Loading } from "@/components/ui";
+import { AvailabilityBadge, Button, Empty, Loading } from "@/components/ui";
 import { ToolForm } from "@/components/ToolForm";
 
 export default function MyListingsPage() {
@@ -41,7 +41,7 @@ export default function MyListingsPage() {
               <div>
                 <p className="font-medium">
                   {t.name}{" "}
-                  {t.available ? <Badge tone="green">Available</Badge> : <Badge tone="amber">On loan</Badge>}
+                  <AvailabilityBadge booking={t.booking} />
                 </p>
                 <p className="text-sm text-stone-500">
                   {CATEGORY_LABEL[t.category]} · {CONDITION_LABEL[t.condition]}

@@ -31,6 +31,17 @@ export const listPublic = query({
   },
 });
 
+// earliest approved (not returned) loan, so the UI can say "On loan" vs "Booked from ..."
+async function currentBooking(ctx: QueryCtx, toolId: Id<"tools">) {
+  const approved = await ctx.db
+    .query("loans")
+    .withIndex("by_tool", (q) => q.eq("toolId", toolId).eq("status", "approved"))
+    .take(20);
+  if (approved.length === 0) return null;
+  const first = approved.reduce((a, b) => (a.startDate <= b.startDate ? a : b));
+  return { startDate: first.startDate, endDate: first.endDate };
+}
+
 async function ownerSummary(ctx: QueryCtx, ownerId: Id<"users">) {
   const owner = await ctx.db.get("users", ownerId);
   // only first name for other people, no email
@@ -49,6 +60,13 @@ export const list = query({
       ? await ctx.db.query("tools").withIndex("by_category", (q) => q.eq("category", category)).order("desc").take(200)
       : await ctx.db.query("tools").order("desc").take(200);
 
+    const myPending = await ctx.db
+      .query("loans")
+      .withIndex("by_borrower", (q) => q.eq("borrowerId", viewer._id))
+      .order("desc")
+      .take(200);
+    const requested = new Set(myPending.filter((l) => l.status === "pending").map((l) => l.toolId));
+
     return Promise.all(
       tools.map(async (t) => ({
         _id: t._id,
@@ -57,7 +75,9 @@ export const list = query({
         condition: t.condition,
         description: t.description,
         available: t.available,
+        booking: t.available ? null : await currentBooking(ctx, t._id),
         isMine: t.ownerId === viewer._id,
+        iRequested: requested.has(t._id),
         owner: await ownerSummary(ctx, t.ownerId),
       })),
     );
@@ -79,7 +99,11 @@ export const mine = query({
           .query("loans")
           .withIndex("by_tool", (q) => q.eq("toolId", t._id).eq("status", "pending"))
           .take(50);
-        return { ...t, pendingCount: pending.length };
+        return {
+          ...t,
+          pendingCount: pending.length,
+          booking: t.available ? null : await currentBooking(ctx, t._id),
+        };
       }),
     );
   },

@@ -1,5 +1,5 @@
 import { ButtonHTMLAttributes, ReactNode } from "react";
-import { CATEGORY_KEYS, CATEGORY_LABEL, CategoryKey } from "@/lib/labels";
+import { CATEGORY_KEYS, CATEGORY_LABEL, CategoryKey, formatDay, todayUTC } from "@/lib/labels";
 
 type Variant = "primary" | "ghost" | "danger";
 
@@ -64,4 +64,10 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Loading() {
   return <p className="py-8 text-center text-sm text-stone-400">Loading…</p>;
+}
+
+export function AvailabilityBadge({ booking }: { booking: { startDate: string; endDate: string } | null }) {
+  if (!booking) return <Badge tone="green">Available</Badge>;
+  if (booking.startDate > todayUTC()) return <Badge tone="blue">Booked from {formatDay(booking.startDate)}</Badge>;
+  return <Badge tone="amber">On loan until {formatDay(booking.endDate)}</Badge>;
 }

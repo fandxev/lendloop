@@ -61,7 +61,7 @@ function AllLoans() {
                 {formatDay(l.startDate)} – {formatDay(l.endDate)}
               </td>
               <td className="p-3">
-                <StatusBadge status={l.status} endDate={l.endDate} />
+                <StatusBadge status={l.status} startDate={l.startDate} endDate={l.endDate} />
                 <ActivityLine activity={l.lastActivity} />
               </td>
             </tr>

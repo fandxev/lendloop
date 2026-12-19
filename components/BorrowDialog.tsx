@@ -44,7 +44,19 @@ export function BorrowDialog({ tool, onClose }: { tool: { id: Id<"tools">; name:
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm">
               From
-              <input type="date" required min={today} value={start} onChange={(e) => setStart(e.target.value)} className="input" />
+              <input
+                type="date"
+                required
+                min={today}
+                value={start}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setStart(v);
+                  // moving "from" past "until" happens a lot, just push "until" along
+                  if (v && end < v) setEnd(v);
+                }}
+                className="input"
+              />
             </label>
             <label className="text-sm">
               Until

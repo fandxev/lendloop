@@ -16,8 +16,9 @@ export type LoanView = {
   lastActivity: { kind: string; status: string; at: number } | null;
 };
 
-export function StatusBadge({ status, endDate }: { status: Status; endDate: string }) {
+export function StatusBadge({ status, startDate, endDate }: { status: Status; startDate: string; endDate: string }) {
   if (status === "approved" && endDate < todayUTC()) return <Badge tone="red">Overdue</Badge>;
+  if (status === "approved" && startDate > todayUTC()) return <Badge tone="blue">Approved</Badge>;
   const map: Record<Status, ReactNode> = {
     pending: <Badge tone="amber">Pending</Badge>,
     approved: <Badge tone="green">On loan</Badge>,
@@ -46,7 +47,7 @@ export function LoanRow({ loan, who, actions }: { loan: LoanView; who: string; a
     <li className="flex flex-wrap items-start justify-between gap-3 p-4">
       <div className="space-y-0.5">
         <p className="font-medium">
-          {loan.toolName} <StatusBadge status={loan.status} endDate={loan.endDate} />
+          {loan.toolName} <StatusBadge status={loan.status} startDate={loan.startDate} endDate={loan.endDate} />
         </p>
         <p className="text-sm text-stone-500">
           {formatDay(loan.startDate)} – {formatDay(loan.endDate)} · {who}

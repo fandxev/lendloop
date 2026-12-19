@@ -5,7 +5,7 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { CATEGORY_LABEL, CONDITION_LABEL, CategoryKey } from "@/lib/labels";
-import { Badge, Button, CategoryFilter, Empty, Loading } from "@/components/ui";
+import { AvailabilityBadge, Badge, Button, CategoryFilter, Empty, Loading } from "@/components/ui";
 import { BorrowDialog } from "@/components/BorrowDialog";
 
 export default function BrowsePage() {
@@ -31,7 +31,7 @@ export default function BrowsePage() {
                     {CATEGORY_LABEL[t.category]} · {CONDITION_LABEL[t.condition]}
                   </p>
                 </div>
-                {t.available ? <Badge tone="green">Available</Badge> : <Badge tone="amber">On loan</Badge>}
+                <AvailabilityBadge booking={t.booking} />
               </div>
               {t.description && <p className="mt-2 text-sm text-stone-600">{t.description}</p>}
               <div className="mt-auto flex items-center justify-between pt-4">
@@ -43,11 +43,16 @@ export default function BrowsePage() {
                     </span>
                   )}
                 </span>
-                {!t.isMine && (
-                  <Button variant="ghost" onClick={() => setBorrowing({ id: t._id, name: t.name })}>
-                    Request to borrow
-                  </Button>
-                )}
+                {!t.isMine &&
+                  (t.iRequested ? (
+                    <Button variant="ghost" disabled title="Waiting for the owner, see My requests">
+                      Requested
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" onClick={() => setBorrowing({ id: t._id, name: t.name })}>
+                      Request to borrow
+                    </Button>
+                  ))}
               </div>
             </li>
           ))}

@@ -30,7 +30,7 @@ function Nav() {
   const me = useQuery(api.users.me);
   const items = me?.role === "admin" ? [...NAV, { href: "/dashboard/admin", label: "Admin" }] : NAV;
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-stone-200">
+    <nav className="no-scrollbar flex gap-1 overflow-x-auto border-b border-stone-200">
       {items.map((n) => {
         const active = path === n.href;
         return (
