@@ -45,7 +45,11 @@ export default function Home() {
       <section>
         <div className="mb-4 flex items-baseline justify-between">
           <h2 className="font-semibold">Available now</h2>
-          {tools && <span className="text-sm text-stone-500">{tools.length} tools</span>}
+          {tools && (
+            <span className="text-sm text-stone-500">
+              {tools.length} tool{tools.length === 1 ? "" : "s"}
+            </span>
+          )}
         </div>
         <CategoryFilter value={category} onChange={setCategory} />
         <div className="mt-5">
