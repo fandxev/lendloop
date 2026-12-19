@@ -13,9 +13,18 @@ You need Node 20+, Docker, and a free Clerk account. Convex can run fully local 
 ### 1. Clerk
 
 1. Create an application in the Clerk dashboard
-2. Go to **Configure > Integrations > Convex** and enable it (older dashboards: create a JWT template and pick the "Convex" preset, keep the name `convex`)
-3. Copy the **Frontend API URL**, it looks like `https://xxx.clerk.accounts.dev`
-4. Copy the publishable + secret key from **API keys**
+2. Go to **Configure > Integrations > Convex** and turn it on. This adds `aud: "convex"` to the session token (older dashboards: make a JWT template with the "Convex" preset, name it `convex`)
+3. **Sessions > Customize session token**, add name + email next to the aud claim so convex knows who the user is:
+   ```json
+   {
+     "aud": "convex",
+     "name": "{{user.full_name}}",
+     "email": "{{user.primary_email_address}}"
+   }
+   ```
+   without this every user show up as "Neighbour" and gets no notification email
+4. Copy the **Frontend API URL** from the convex integration page, it looks like `https://xxx.clerk.accounts.dev`
+5. Copy the publishable + secret key from **API keys**
 
 ### 2. App + Convex
 
