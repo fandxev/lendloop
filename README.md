@@ -139,7 +139,9 @@ All of this is checked inside the Convex functions (`convex/lib/auth.ts` → `re
 
 There is no button to become admin. It is an `internalMutation` you can only run from the CLI/dashboard, so nobody can promote themself from the browser
 
-Some other rules enforced server side: cant borrow your own tool, no past start date, max 30 days, one pending request per tool per person, no overlapping approved loans, owner cant delete a tool while it is lent out
+Some other rules enforced server side: cant borrow your own tool, no past start date, max 30 days, one pending request per tool per person, no overlapping approved loans (a tool can have several bookings as long as the days dont clash), owner cant delete a tool while it is lent out. If an admin removes a listing, the open requests and bookings get cancelled and those borrowers get a notification
+
+A tool shows as not available (and is hidden from the public page) as long as it has an approved loan that is not returned yet, even if that loan starts next week. Signed in users still see it in Browse with "Booked from ..." and can ask for other days
 
 ## Security + data minimization notes
 
