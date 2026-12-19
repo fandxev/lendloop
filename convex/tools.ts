@@ -3,6 +3,8 @@ import { mutation, query, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 import { badInput, forbidden, notFound, requireUser } from "./lib/auth";
 import { categoryValidator, conditionValidator } from "./lib/validators";
+import { todayUTC } from "./lib/dates";
+import { queueLoanNotification } from "./notifications";
 
 const LIMITS = { name: 60, description: 500 };
 
@@ -141,23 +143,29 @@ export const remove = mutation({
     const isOwner = tool.ownerId === viewer._id;
     if (!isOwner && viewer.role !== "admin") forbidden("You can only delete your own listings");
 
-    // owner cant delete while someone is holding the tool, admin can (moderation)
-    if (tool.activeLoanId && isOwner) {
+    const approved = await ctx.db
+      .query("loans")
+      .withIndex("by_tool", (q) => q.eq("toolId", toolId).eq("status", "approved"))
+      .take(100);
+    // owner cant delete while a neighbour is holding the tool, admin can (moderation).
+    // future bookings are ok, those borrowers just get told it was removed
+    const today = todayUTC();
+    if (isOwner && approved.some((l) => l.startDate <= today)) {
       badInput("This tool is lent out right now, mark it returned first");
     }
 
-    // close open requests so they dont point to a deleted tool
-    for (const status of ["pending", "approved"] as const) {
-      const loans = await ctx.db
-        .query("loans")
-        .withIndex("by_tool", (q) => q.eq("toolId", toolId).eq("status", status))
-        .take(100);
-      for (const loan of loans) {
-        await ctx.db.patch("loans", loan._id, {
-          status: "cancelled",
-          decidedAt: Date.now(),
-        });
-      }
+    // close open requests so they dont point to a deleted tool, and let the borrower know
+    const pending = await ctx.db
+      .query("loans")
+      .withIndex("by_tool", (q) => q.eq("toolId", toolId).eq("status", "pending"))
+      .take(100);
+    for (const loan of [...pending, ...approved]) {
+      await ctx.db.patch("loans", loan._id, {
+        status: "cancelled",
+        cancelReason: "listing_removed",
+        decidedAt: Date.now(),
+      });
+      await queueLoanNotification(ctx, loan._id, "cancelled");
     }
     await ctx.db.delete("tools", toolId);
   },

@@ -70,8 +70,21 @@ async function setStatus(ctx: MutationCtx, loan: Doc<"loans">, status: Doc<"loan
   await ctx.db.patch("loans", loan._id, {
     status,
     ...(status === "returned" ? { returnedAt: now } : { decidedAt: now }),
+    ...(status === "cancelled" ? { cancelReason: "borrower" as const } : {}),
   });
   await queueLoanNotification(ctx, loan._id, status);
+}
+
+// available = no approved loan left that is not returned yet
+export async function refreshAvailability(ctx: MutationCtx, toolId: Id<"tools">) {
+  const tool = await ctx.db.get("tools", toolId);
+  if (!tool) return;
+  const stillApproved = await ctx.db
+    .query("loans")
+    .withIndex("by_tool", (q) => q.eq("toolId", toolId).eq("status", "approved"))
+    .first();
+  const available = !stillApproved;
+  if (tool.available !== available) await ctx.db.patch("tools", toolId, { available });
 }
 
 export const approve = mutation({
@@ -84,19 +97,19 @@ export const approve = mutation({
 
     const tool = await ctx.db.get("tools", loan.toolId);
     if (!tool) notFound("Tool");
-    if (tool.activeLoanId) badInput("This tool is still lent out, mark it returned first");
 
-    // the overlap check again here, things could change between request and approve
+    // several bookings are fine as long as the days dont overlap.
+    // checked again here, things could change between request and approve
     const approved = await ctx.db
       .query("loans")
       .withIndex("by_tool", (q) => q.eq("toolId", loan.toolId).eq("status", "approved"))
       .take(100);
     if (approved.some((l) => rangesOverlap(l.startDate, l.endDate, loan.startDate, loan.endDate))) {
-      badInput("Those dates clash with another approved loan");
+      badInput("Those dates clash with a loan you already approved");
     }
 
     await setStatus(ctx, loan, "approved");
-    await ctx.db.patch("tools", tool._id, { available: false, activeLoanId: loan._id });
+    await refreshAvailability(ctx, tool._id);
   },
 });
 
@@ -132,10 +145,7 @@ export const markReturned = mutation({
     if (loan.status !== "approved") badInput("Only an approved loan can be returned");
 
     await setStatus(ctx, loan, "returned");
-    const tool = await ctx.db.get("tools", loan.toolId);
-    if (tool && tool.activeLoanId === loan._id) {
-      await ctx.db.patch("tools", tool._id, { available: true, activeLoanId: undefined });
-    }
+    await refreshAvailability(ctx, loan.toolId);
   },
 });
 

@@ -19,9 +19,9 @@ export default defineSchema({
     category: categoryValidator,
     condition: conditionValidator,
     description: v.string(),
-    // denormalized so the public list can use an index instead of scanning loans
+    // denormalized so the public list can use an index instead of scanning loans.
+    // false while the tool has an approved loan that is not returned yet (lent out or booked)
     available: v.boolean(),
-    activeLoanId: v.optional(v.id("loans")),
   })
     .index("by_owner", ["ownerId"])
     .index("by_available", ["available", "category"])
@@ -40,6 +40,8 @@ export default defineSchema({
     endDate: v.string(),
     note: v.optional(v.string()),
     status: loanStatusValidator,
+    // who cancelled, so the right person gets told
+    cancelReason: v.optional(v.union(v.literal("borrower"), v.literal("listing_removed"))),
     decidedAt: v.optional(v.number()),
     returnedAt: v.optional(v.number()),
   })

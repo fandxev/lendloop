@@ -12,7 +12,7 @@
           "rawBody": true
         }
       },
-      "id": "bb1e7453-9e49-4f18-89a5-17862ac91bad",
+      "id": "5d2a0191-7cd7-5488-aac8-44aff9e6f0d3",
       "name": "Webhook from Convex",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -26,7 +26,7 @@
       "parameters": {
         "jsCode": "// verify the HMAC from convex before trusting anything in the body\nconst crypto = require('crypto');\nconst item = $input.first();\nconst h = item.json.headers || {};\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n\nconst ts = h['x-lendloop-timestamp'];\nconst sig = h['x-lendloop-signature'] || '';\nconst fresh = ts && Math.abs(Date.now() / 1000 - Number(ts)) <= 300;\nconst expected = 'sha256=' + crypto\n  .createHmac('sha256', $env.LENDLOOP_TO_N8N_SECRET)\n  .update(`${ts}.POST./webhook/lendloop-loan-events.${raw}`)\n  .digest('hex');\n\nconst valid = !!fresh && sig.length === expected.length &&\n  crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));\n\nif (!valid) return [{ json: { valid: false } }];\nreturn [{ json: { valid: true, event: JSON.parse(raw) } }];"
       },
-      "id": "564e89a9-4816-4935-b600-23486a004f79",
+      "id": "fddbbce0-3d0e-5c29-ab8b-13f3212137ce",
       "name": "Verify signature",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -45,7 +45,7 @@
           },
           "conditions": [
             {
-              "id": "1a1a1cc1-0398-4336-bd86-560342e879c9",
+              "id": "ff52370d-41e2-5ce2-81c2-a7a94e794963",
               "leftValue": "={{ $json.valid }}",
               "rightValue": true,
               "operator": {
@@ -59,7 +59,7 @@
         },
         "options": {}
       },
-      "id": "5fc37875-908b-47f4-944f-7b2fe3137480",
+      "id": "d770751e-2352-5c7a-84e5-2217cc5e7a32",
       "name": "Valid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -76,7 +76,7 @@
           "responseCode": 200
         }
       },
-      "id": "11aa00aa-56ab-4824-8efc-2bc014ec3d25",
+      "id": "fa7cf7e3-61f1-5fee-b775-c2a1d7f5bf4e",
       "name": "Respond 200",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -93,7 +93,7 @@
           "responseCode": 401
         }
       },
-      "id": "8e3e444d-f44a-4aca-923a-dbe047d1b377",
+      "id": "2ee58a89-f7dd-5527-9e21-5eae2711f94a",
       "name": "Respond 401",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -104,9 +104,9 @@
     },
     {
       "parameters": {
-        "jsCode": "// turn the event into a human message. only uses the fields convex sent (already minimal)\nconst e = $json.event;\nconst tool = e.toolName;\nconst when = `${e.startDate} to ${e.endDate}`;\nconst other = e.otherPartyName || 'a neighbour';\nconst text = {\n  'loan.pending':   `${other} would like to borrow your ${tool} (${when}). Open LendLoop to approve or decline`,\n  'loan.cancelled': `${other} cancelled their request for your ${tool}`,\n  'loan.approved':  `Good news, your request for ${tool} (${when}) was approved`,\n  'loan.declined':  `Sorry, your request for ${tool} (${when}) was declined`,\n  'loan.returned':  `${tool} marked as returned. Thanks for bringing it back`,\n}[e.type];\nif (!text) throw new Error(`unknown event type ${e.type}`);\nreturn [{ json: { eventKey: e.eventKey, to: e.recipient, subject: `LendLoop: ${tool}`, text } }];"
+        "jsCode": "// turn the event into a human message. only uses the fields convex sent (already minimal)\nconst e = $json.event;\nconst tool = e.toolName;\nconst when = `${e.startDate} to ${e.endDate}`;\nconst other = e.otherPartyName || 'a neighbour';\nconst text = {\n  'loan.pending':   `${other} would like to borrow your ${tool} (${when}). Open LendLoop to approve or decline`,\n  'loan.cancelled': `${other} cancelled their request for your ${tool}`,\n  'loan.approved':  `Good news, your request for ${tool} (${when}) was approved`,\n  'loan.declined':  `Sorry, your request for ${tool} (${when}) was declined`,\n  'loan.returned':  `${tool} marked as returned. Thanks for bringing it back`,\n  'loan.listing_removed': `${tool} was removed from LendLoop, so your request (${when}) is cancelled. Sorry about that`,\n}[e.type];\nif (!text) throw new Error(`unknown event type ${e.type}`);\nreturn [{ json: { eventKey: e.eventKey, to: e.recipient, subject: `LendLoop: ${tool}`, text } }];"
       },
-      "id": "d833600e-fc9d-4630-9bf1-9f9ad355a897",
+      "id": "9bd8e14d-2859-5e39-8eff-e2e824ac42c1",
       "name": "Build message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -119,7 +119,7 @@
       "parameters": {
         "jsCode": "// MOCK channel. swap this node for Email / Slack / Discord node, input already has to + subject + text.\n// we log the message so it is visible in the execution, but never log the email address\nfor (const item of $input.all()) {\n  const { to, subject, text } = item.json;\n  console.log(`[lendloop notify] to ${to.role} \"${to.name}\" (email ${to.email ? 'on file' : 'missing'}) | ${subject} | ${text}`);\n  item.json.delivered = true;\n}\nreturn $input.all();"
       },
-      "id": "81dcd5fa-20f9-4943-984c-0df74d24b8c2",
+      "id": "74a909d3-0220-56a0-b4f5-6c00516e6b09",
       "name": "Send notification (mock)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -132,7 +132,7 @@
       "parameters": {
         "jsCode": "// same scheme as convex/lib/signing.ts\nconst crypto = require('crypto');\nfunction sign(secret, method, path, body) {\n  const ts = Math.floor(Date.now() / 1000).toString();\n  const hex = crypto.createHmac('sha256', secret).update(`${ts}.${method}.${path}.${body}`).digest('hex');\n  return { 'x-lendloop-timestamp': ts, 'x-lendloop-signature': `sha256=${hex}` };\n}\n\n// build the write back for convex. one item in = one signed request out\nconst base = $env.LENDLOOP_CONVEX_SITE_URL;\nconst path = '/n8n/events';\nreturn $input.all().map((item) => {\n  const j = item.json;\n  const body = JSON.stringify({ key: j.eventKey, kind: 'request_notification', status: j.delivered ? 'sent' : 'failed', detail: 'notified ' + j.to.role });\n  return { json: { url: base + path, body, headers: { 'content-type': 'application/json', ...sign($env.N8N_TO_LENDLOOP_SECRET, 'POST', path, body) } } };\n});\n"
       },
-      "id": "2ba3b812-c854-4682-9b99-219fa858a423",
+      "id": "326f1d8e-28eb-5959-a018-28fd7b54b88b",
       "name": "Sign write-back",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -156,7 +156,7 @@
         "rawContentType": "application/json",
         "body": "={{ $json.body }}"
       },
-      "id": "31f69ec2-a06d-4757-9b35-b49daf863761",
+      "id": "b244a39f-c11b-532d-adaa-c3e79f2a1727",
       "name": "Write back to Convex",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

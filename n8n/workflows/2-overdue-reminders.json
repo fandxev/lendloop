@@ -14,7 +14,7 @@
           ]
         }
       },
-      "id": "8862fa55-c79a-4cee-95d8-00b3e301f64e",
+      "id": "96c9f3be-8163-537b-8aa3-16d447781025",
       "name": "Every day 09:00 UTC",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -25,7 +25,7 @@
     },
     {
       "parameters": {},
-      "id": "03201bfc-02c0-4faf-82cb-737f63e0a7b0",
+      "id": "9bb5eddf-8066-5b44-b2cd-7dfd322ca981",
       "name": "Run now (testing)",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -38,7 +38,7 @@
       "parameters": {
         "jsCode": "// same scheme as convex/lib/signing.ts\nconst crypto = require('crypto');\nfunction sign(secret, method, path, body) {\n  const ts = Math.floor(Date.now() / 1000).toString();\n  const hex = crypto.createHmac('sha256', secret).update(`${ts}.${method}.${path}.${body}`).digest('hex');\n  return { 'x-lendloop-timestamp': ts, 'x-lendloop-signature': `sha256=${hex}` };\n}\n\nconst path = '/n8n/overdue-loans';\nreturn [{ json: { url: $env.LENDLOOP_CONVEX_SITE_URL + path, headers: sign($env.N8N_TO_LENDLOOP_SECRET, 'GET', path, '') } }];\n"
       },
-      "id": "8209d8db-5530-4f68-a2a7-9bf8edc5b830",
+      "id": "98b659b6-ba7d-5f02-b561-3352795ba35d",
       "name": "Sign request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -58,7 +58,7 @@
           "timeout": 10000
         }
       },
-      "id": "336ab031-462a-4ff4-8aa6-c42ba2308262",
+      "id": "d353bc51-2de7-5a9b-a703-42665275a809",
       "name": "Get overdue loans",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -74,7 +74,7 @@
       "parameters": {
         "jsCode": "// one item per overdue loan. nothing overdue = no items = workflow just stops here\nconst loans = $json.loans || [];\nreturn loans.map((l) => ({ json: l }));"
       },
-      "id": "cbe425f6-9b5c-4185-97bd-9187afea4ad7",
+      "id": "f90bfe9d-149f-5331-a843-3c7694510666",
       "name": "One item per loan",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -87,7 +87,7 @@
       "parameters": {
         "jsCode": "// MOCK channel again, same idea as the notification workflow\nconst today = new Date().toISOString().slice(0, 10);\nfor (const item of $input.all()) {\n  const l = item.json;\n  const days = Math.round((Date.parse(today) - Date.parse(l.endDate)) / 86400000);\n  const text = `Hi ${l.borrower.name}, ${l.toolName} was due back on ${l.endDate} (${days} day${days > 1 ? 's' : ''} ago). Please return it or message the owner`;\n  console.log(`[lendloop reminder] to \"${l.borrower.name}\" (email ${l.borrower.email ? 'on file' : 'missing'}) | ${text}`);\n  item.json.delivered = true;\n}\nreturn $input.all();"
       },
-      "id": "8d44c7a7-3fbb-4c9c-bca1-5050a65d6910",
+      "id": "1695a1e1-e3d6-5bad-8129-421d1e7b443f",
       "name": "Send reminder (mock)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -100,7 +100,7 @@
       "parameters": {
         "jsCode": "// same scheme as convex/lib/signing.ts\nconst crypto = require('crypto');\nfunction sign(secret, method, path, body) {\n  const ts = Math.floor(Date.now() / 1000).toString();\n  const hex = crypto.createHmac('sha256', secret).update(`${ts}.${method}.${path}.${body}`).digest('hex');\n  return { 'x-lendloop-timestamp': ts, 'x-lendloop-signature': `sha256=${hex}` };\n}\n\n// build the write back for convex. one item in = one signed request out\nconst base = $env.LENDLOOP_CONVEX_SITE_URL;\nconst path = '/n8n/events';\nreturn $input.all().map((item) => {\n  const j = item.json;\n  const body = JSON.stringify({ key: j.reminderKey, kind: 'overdue_reminder', status: j.delivered ? 'sent' : 'failed', detail: 'reminded, due ' + j.endDate });\n  return { json: { url: base + path, body, headers: { 'content-type': 'application/json', ...sign($env.N8N_TO_LENDLOOP_SECRET, 'POST', path, body) } } };\n});\n"
       },
-      "id": "3f18a4cd-fe59-48bb-b744-47079b2a4b70",
+      "id": "bc901ed3-f5b5-5cdb-af41-b6b715070bce",
       "name": "Sign write-back",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -124,7 +124,7 @@
         "rawContentType": "application/json",
         "body": "={{ $json.body }}"
       },
-      "id": "b5c070b9-240e-43bc-9bd8-bbe245397989",
+      "id": "97f2c38d-b07a-514b-9c53-b187adf9a8ed",
       "name": "Write back to Convex",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

@@ -49,7 +49,8 @@ export const buildPayload = internalQuery({
     if (!loan) return null;
 
     const status = event.key.split(":")[2] as LoanStatus;
-    const to = RECIPIENT[status];
+    const removed = status === "cancelled" && loan.cancelReason === "listing_removed";
+    const to = removed ? "borrower" : RECIPIENT[status];
     const [recipient, other] = await Promise.all([
       ctx.db.get("users", to === "owner" ? loan.ownerId : loan.borrowerId),
       ctx.db.get("users", to === "owner" ? loan.borrowerId : loan.ownerId),
@@ -61,7 +62,7 @@ export const buildPayload = internalQuery({
       attempts: event.attempts,
       body: {
         eventKey: event.key,
-        type: `loan.${status}`,
+        type: removed ? "loan.listing_removed" : `loan.${status}`,
         loanId: loan._id,
         toolName: loan.toolName,
         startDate: loan.startDate,
