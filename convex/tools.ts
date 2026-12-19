@@ -1,0 +1,164 @@
+import { v } from "convex/values";
+import { mutation, query, QueryCtx } from "./_generated/server";
+import { Doc, Id } from "./_generated/dataModel";
+import { badInput, forbidden, notFound, requireUser } from "./lib/auth";
+import { categoryValidator, conditionValidator } from "./lib/validators";
+
+const LIMITS = { name: 60, description: 500 };
+
+function cleanText(raw: string, max: number, field: string) {
+  const s = raw.trim().replace(/\s+/g, " ");
+  if (!s) badInput(`${field} is required`);
+  if (s.length > max) badInput(`${field} is too long (max ${max})`);
+  return s;
+}
+
+// Public landing page. no auth needed so it returns the bare minimum:
+// name + category of available tools. no owner, no description, no ids of users
+export const listPublic = query({
+  args: { category: v.optional(categoryValidator) },
+  handler: async (ctx, { category }) => {
+    const tools = await ctx.db
+      .query("tools")
+      .withIndex("by_available", (q) =>
+        category ? q.eq("available", true).eq("category", category) : q.eq("available", true),
+      )
+      .order("desc")
+      .take(100);
+    return tools.map((t) => ({ _id: t._id, name: t.name, category: t.category }));
+  },
+});
+
+async function ownerSummary(ctx: QueryCtx, ownerId: Id<"users">) {
+  const owner = await ctx.db.get("users", ownerId);
+  // only first name for other people, no email
+  return {
+    name: owner ? owner.name.split(" ")[0] : "Unknown",
+    trustedLender: owner?.trustedLender ?? false,
+  };
+}
+
+// signed in browse list, every tool with availability
+export const list = query({
+  args: { category: v.optional(categoryValidator) },
+  handler: async (ctx, { category }) => {
+    const viewer = await requireUser(ctx);
+    const tools = category
+      ? await ctx.db.query("tools").withIndex("by_category", (q) => q.eq("category", category)).order("desc").take(200)
+      : await ctx.db.query("tools").order("desc").take(200);
+
+    return Promise.all(
+      tools.map(async (t) => ({
+        _id: t._id,
+        name: t.name,
+        category: t.category,
+        condition: t.condition,
+        description: t.description,
+        available: t.available,
+        isMine: t.ownerId === viewer._id,
+        owner: await ownerSummary(ctx, t.ownerId),
+      })),
+    );
+  },
+});
+
+export const mine = query({
+  args: {},
+  handler: async (ctx) => {
+    const viewer = await requireUser(ctx);
+    const tools = await ctx.db
+      .query("tools")
+      .withIndex("by_owner", (q) => q.eq("ownerId", viewer._id))
+      .order("desc")
+      .take(200);
+    return Promise.all(
+      tools.map(async (t) => {
+        const pending = await ctx.db
+          .query("loans")
+          .withIndex("by_tool", (q) => q.eq("toolId", t._id).eq("status", "pending"))
+          .take(50);
+        return { ...t, pendingCount: pending.length };
+      }),
+    );
+  },
+});
+
+export const create = mutation({
+  args: {
+    name: v.string(),
+    category: categoryValidator,
+    condition: conditionValidator,
+    description: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const viewer = await requireUser(ctx);
+    return await ctx.db.insert("tools", {
+      ownerId: viewer._id,
+      name: cleanText(args.name, LIMITS.name, "Name"),
+      category: args.category,
+      condition: args.condition,
+      description: args.description.trim().slice(0, LIMITS.description),
+      available: true,
+    });
+  },
+});
+
+async function loadOwnTool(ctx: QueryCtx, toolId: Id<"tools">, viewer: Doc<"users">) {
+  const tool = await ctx.db.get("tools", toolId);
+  if (!tool) notFound("Tool");
+  if (tool.ownerId !== viewer._id) forbidden("You can only change your own listings");
+  return tool;
+}
+
+export const update = mutation({
+  args: {
+    toolId: v.id("tools"),
+    name: v.string(),
+    category: categoryValidator,
+    condition: conditionValidator,
+    description: v.string(),
+  },
+  handler: async (ctx, { toolId, ...args }) => {
+    const viewer = await requireUser(ctx);
+    // edit is owner only, admin can remove but not rewrite somebody else listing
+    await loadOwnTool(ctx, toolId, viewer);
+    await ctx.db.patch("tools", toolId, {
+      name: cleanText(args.name, LIMITS.name, "Name"),
+      category: args.category,
+      condition: args.condition,
+      description: args.description.trim().slice(0, LIMITS.description),
+    });
+  },
+});
+
+export const remove = mutation({
+  args: { toolId: v.id("tools") },
+  handler: async (ctx, { toolId }) => {
+    const viewer = await requireUser(ctx);
+    const tool = await ctx.db.get("tools", toolId);
+    if (!tool) notFound("Tool");
+
+    const isOwner = tool.ownerId === viewer._id;
+    if (!isOwner && viewer.role !== "admin") forbidden("You can only delete your own listings");
+
+    // owner cant delete while someone is holding the tool, admin can (moderation)
+    if (tool.activeLoanId && isOwner) {
+      badInput("This tool is lent out right now, mark it returned first");
+    }
+
+    // close open requests so they dont point to a deleted tool
+    for (const status of ["pending", "approved"] as const) {
+      const loans = await ctx.db
+        .query("loans")
+        .withIndex("by_tool", (q) => q.eq("toolId", toolId).eq("status", status))
+        .take(100);
+      for (const loan of loans) {
+        await ctx.db.patch("loans", loan._id, {
+          status: "cancelled",
+          decidedAt: Date.now(),
+        });
+      }
+    }
+    await ctx.db.delete("tools", toolId);
+  },
+});

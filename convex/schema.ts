@@ -31,6 +31,8 @@ export default defineSchema({
   // pending -> approved -> returned   (or pending -> declined / cancelled)
   loans: defineTable({
     toolId: v.id("tools"),
+    // copy of the name, so history still reads ok if the tool get deleted later
+    toolName: v.string(),
     ownerId: v.id("users"),
     borrowerId: v.id("users"),
     // plain YYYY-MM-DD, dates are whole days (UTC)
