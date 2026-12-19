@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { CATEGORY_LABEL, formatDay } from "@/lib/labels";
+import { CATEGORY_LABEL, formatDay, timeAgo } from "@/lib/labels";
 import { Badge, Button, Empty, Loading } from "@/components/ui";
 import { ActivityLine, StatusBadge } from "@/components/LoanRow";
 import { useRunner } from "@/lib/useRunner";
 
-const TABS = ["Loans", "Listings", "Lenders"] as const;
+const TABS = ["Loans", "Listings", "Lenders", "Automation"] as const;
 
 export default function AdminPage() {
   const me = useQuery(api.users.me);
@@ -30,6 +30,7 @@ export default function AdminPage() {
       {tab === "Loans" && <AllLoans />}
       {tab === "Listings" && <AllListings />}
       {tab === "Lenders" && <Lenders />}
+      {tab === "Automation" && <AutomationFailures />}
     </div>
   );
 }
@@ -131,6 +132,25 @@ function Lenders() {
           >
             {u.trustedLender ? "Remove badge" : "Mark trusted"}
           </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AutomationFailures() {
+  const failures = useQuery(api.automation.recentFailures);
+  if (failures === undefined) return <Loading />;
+  if (failures.length === 0) return <Empty>No failed automations. All good</Empty>;
+  return (
+    <ul className="divide-y divide-stone-200 rounded-xl border border-red-200 bg-white">
+      {failures.map((f) => (
+        <li key={f._id} className="p-4 text-sm">
+          <p className="font-medium text-red-700">
+            {f.kind.replace(/_/g, " ")} <span className="font-normal text-stone-400">· {timeAgo(f.at)} · {f.attempts} tries</span>
+          </p>
+          {f.detail && <p className="mt-1 text-stone-600">{f.detail}</p>}
+          <p className="mt-1 font-mono text-xs text-stone-400">{f.key}</p>
         </li>
       ))}
     </ul>
