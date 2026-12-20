@@ -85,6 +85,19 @@ docker compose run --rm --no-deps -e N8N_RUNNERS_BROKER_PORT=5690 n8n execute --
 
 If your convex is in the cloud instead of local, set `LENDLOOP_CONVEX_SITE_URL` in `n8n/.env` to `https://<deployment>.convex.site` (note: `.site`, not `.cloud`)
 
+## Live demo
+
+https://lendloop.joyful-invite.com (sign in with Google, Clerk is still on a development instance so you see a small "Development mode" label)
+
+It runs on one small VPS (2 vCPU, 4 GB), files are in `deploy/`:
+
+- Convex is self hosted in docker (`deploy/docker-compose.yml`), the client api + websocket is behind nginx at `api.lendloop.joyful-invite.com`. The HTTP actions that n8n calls are not public at all, n8n reaches them over the docker network
+- n8n runs in the same compose file and is not exposed either, I open the editor with an ssh tunnel (`ssh -L 5678:127.0.0.1:5678 <vps>`)
+- Next.js is built with `output: "standalone"` and runs as a systemd service as its own user (`deploy/lendloop-web.service`), nginx + Let's Encrypt in front
+- every service listens on 127.0.0.1 only, the HMAC secrets were generated on the server and only live in env files there (mode 600)
+
+Things I found only after deploying, because the round trip to a real server is slower than localhost: a fast double click could create two listings (fixed with a ref guard, not only the disabled state), and the owner was not told when an admin removed their listing.
+
 ## Environment variables
 
 | where | name | what |
