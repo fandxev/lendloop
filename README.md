@@ -159,6 +159,14 @@ A tool shows as not available (and is hidden from the public page) as long as it
 
 Each loan shows the latest automation activity, e.g. "Reminder sent 2 days ago" or "Notification failed 5 min ago"
 
+## UX bits
+
+- First time someone opens the dashboard they get a short welcome tour (6 steps, skippable, only once per browser, saved in localStorage)
+- "Quick guide" button bottom right with step by step guides: how to borrow, how to lend, how to handle a request. A guide can jump between pages and if the thing it wants to point at isnt there yet (empty list) it explains that instead of breaking
+- The tour is a small component in `components/tour/`, no extra library. Keys: arrows to move, Esc to close
+- Illustrations are hand drawn inline SVG (`components/illustrations.tsx`), so no image assets and no license questions. Animations are CSS only and turned off when the OS has "reduce motion" on
+- Each loan shows a small timeline (requested, approved, with borrower, returned) so nobody has to guess what happens next
+
 ## What I would change for production
 
 - real notification channel (email via Resend / SES) instead of the mock code node, with unsubscribe + per user preferences
