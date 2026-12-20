@@ -31,15 +31,16 @@ export const listPublic = query({
   },
 });
 
-// earliest approved (not returned) loan, so the UI can say "On loan" vs "Booked from ..."
-async function currentBooking(ctx: QueryCtx, toolId: Id<"tools">) {
+// approved (not returned) loans as plain date ranges, earliest first. only dates, not who,
+// so borrowers can see which days are taken. first one drives "On loan" vs "Booked from ..."
+async function bookedRanges(ctx: QueryCtx, toolId: Id<"tools">) {
   const approved = await ctx.db
     .query("loans")
     .withIndex("by_tool", (q) => q.eq("toolId", toolId).eq("status", "approved"))
     .take(20);
-  if (approved.length === 0) return null;
-  const first = approved.reduce((a, b) => (a.startDate <= b.startDate ? a : b));
-  return { startDate: first.startDate, endDate: first.endDate };
+  return approved
+    .map((l) => ({ startDate: l.startDate, endDate: l.endDate }))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
 async function ownerSummary(ctx: QueryCtx, ownerId: Id<"users">) {
@@ -65,21 +66,26 @@ export const list = query({
       .withIndex("by_borrower", (q) => q.eq("borrowerId", viewer._id))
       .order("desc")
       .take(200);
-    const requested = new Set(myPending.filter((l) => l.status === "pending").map((l) => l.toolId));
+    const today = todayUTC();
+    const requested = new Set(myPending.filter((l) => l.status === "pending" && l.endDate >= today).map((l) => l.toolId));
 
     return Promise.all(
-      tools.map(async (t) => ({
-        _id: t._id,
-        name: t.name,
-        category: t.category,
-        condition: t.condition,
-        description: t.description,
-        available: t.available,
-        booking: t.available ? null : await currentBooking(ctx, t._id),
-        isMine: t.ownerId === viewer._id,
-        iRequested: requested.has(t._id),
-        owner: await ownerSummary(ctx, t.ownerId),
-      })),
+      tools.map(async (t) => {
+        const booked = t.available ? [] : await bookedRanges(ctx, t._id);
+        return {
+          _id: t._id,
+          name: t.name,
+          category: t.category,
+          condition: t.condition,
+          description: t.description,
+          available: t.available,
+          booking: booked[0] ?? null,
+          booked,
+          isMine: t.ownerId === viewer._id,
+          iRequested: requested.has(t._id),
+          owner: await ownerSummary(ctx, t.ownerId),
+        };
+      }),
     );
   },
 });
@@ -102,7 +108,7 @@ export const mine = query({
         return {
           ...t,
           pendingCount: pending.length,
-          booking: t.available ? null : await currentBooking(ctx, t._id),
+          booking: t.available ? null : ((await bookedRanges(ctx, t._id))[0] ?? null),
         };
       }),
     );

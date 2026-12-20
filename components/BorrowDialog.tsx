@@ -4,12 +4,20 @@ import { FormEvent, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
-import { errorMessage, todayUTC } from "@/lib/labels";
+import { errorMessage, formatRange, rangesOverlap, todayUTC } from "@/lib/labels";
 import { Button, ErrorNote } from "./ui";
 import { Modal } from "./Modal";
 import { EmptyArt } from "./illustrations";
 
-export function BorrowDialog({ tool, onClose }: { tool: { id: Id<"tools">; name: string }; onClose: () => void }) {
+type Range = { startDate: string; endDate: string };
+
+export function BorrowDialog({
+  tool,
+  onClose,
+}: {
+  tool: { id: Id<"tools">; name: string; booked?: Range[] };
+  onClose: () => void;
+}) {
   const request = useMutation(api.loans.request);
   const today = todayUTC();
   const [start, setStart] = useState(today);
@@ -22,6 +30,12 @@ export function BorrowDialog({ tool, onClose }: { tool: { id: Id<"tools">; name:
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    // quick check with what we already know, the server checks again anyway
+    const clash = tool.booked?.find((b) => rangesOverlap(b, { startDate: start, endDate: end }));
+    if (clash) {
+      setError(`Those days clash with a booking (${formatRange(clash)}). Try other dates`);
+      return;
+    }
     setBusy(true);
     try {
       await request({ toolId: tool.id, startDate: start, endDate: end, note: note || undefined });
@@ -44,6 +58,19 @@ export function BorrowDialog({ tool, onClose }: { tool: { id: Id<"tools">; name:
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
+          {tool.booked && tool.booked.length > 0 && (
+            <div className="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900 ring-1 ring-sky-100">
+              <p className="font-semibold">Already booked</p>
+              <p className="mt-0.5 flex flex-wrap gap-1.5">
+                {tool.booked.map((b) => (
+                  <span key={b.startDate} className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold ring-1 ring-sky-100">
+                    {formatRange(b)}
+                  </span>
+                ))}
+              </p>
+              <p className="mt-1 text-xs text-sky-800">Pick days outside these and you&apos;re good</p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm">
               From

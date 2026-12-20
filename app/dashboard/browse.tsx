@@ -11,7 +11,7 @@ import { BorrowDialog } from "@/components/BorrowDialog";
 
 export default function BrowsePage() {
   const [category, setCategory] = useState<CategoryKey | undefined>();
-  const [borrowing, setBorrowing] = useState<{ id: Id<"tools">; name: string } | null>(null);
+  const [borrowing, setBorrowing] = useState<{ id: Id<"tools">; name: string; booked: { startDate: string; endDate: string }[] } | null>(null);
   const tools = useQuery(api.tools.list, { category });
   // the guide points at the first button you can actually press
   const firstAskable = tools?.find((t) => !t.isMine && !t.iRequested)?._id;
@@ -64,7 +64,7 @@ export default function BrowsePage() {
                   ) : (
                     <Button
                       data-tour={t._id === firstAskable ? "borrow-button" : undefined}
-                      onClick={() => setBorrowing({ id: t._id, name: t.name })}
+                      onClick={() => setBorrowing({ id: t._id, name: t.name, booked: t.booked })}
                     >
                       Ask to borrow
                     </Button>
