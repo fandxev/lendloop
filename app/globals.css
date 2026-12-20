@@ -1,20 +1,95 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-nunito);
 }
 
-/* light only for now, kept it simple */
+@theme {
+  --color-cream: #fbf6ee;
+  --color-ink: #2b2a28;
+  --color-leaf-50: #eef7f1;
+  --color-leaf-100: #d8eedf;
+  --color-leaf-200: #b6dcc3;
+  --color-leaf-500: #3e9a6e;
+  --color-leaf-600: #2f7d5b;
+  --color-leaf-700: #23614a;
+  --color-sun-50: #fff6ea;
+  --color-sun-100: #fdebd3;
+  --color-sun-400: #f5a65b;
+  --color-sun-500: #ee8b3a;
+}
+
+/* light only, the warm cream background is part of the look */
 body {
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
 }
 
 @layer components {
   .input {
-    @apply mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15;
+    @apply mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-leaf-600 focus:ring-4 focus:ring-leaf-600/10;
   }
   .no-scrollbar {
     scrollbar-width: none;
   }
+  .card {
+    @apply rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(43,42,40,0.04)];
+  }
+  .card-hover {
+    @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-12px_rgba(43,42,40,0.18)];
+  }
+}
+
+/* ---- soft animations ---- */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes wave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-22deg); }
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+@keyframes drift {
+  from { transform: translateX(-14px); }
+  to { transform: translateX(14px); }
+}
+@keyframes smoke {
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  30% { opacity: 0.6; }
+  100% { opacity: 0; transform: translateY(-34px) scale(1.4); }
+}
+@keyframes float-up {
+  0% { opacity: 0; transform: translateY(6px) scale(0.8); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-26px) scale(1); }
+}
+
+.anim-fade-up { animation: fade-up 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.anim-pop { animation: pop 0.25s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.anim-fade { animation: fade 0.2s ease-out both; }
+
+/* svg bits, origin is set per element */
+.anim-bob { animation: bob 3s ease-in-out infinite; transform-box: fill-box; }
+.anim-wave { animation: wave 1.6s ease-in-out infinite; }
+.anim-sway { animation: sway 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.anim-drift { animation: drift 12s ease-in-out infinite alternate; }
+.anim-smoke { animation: smoke 3.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-float { animation: float-up 3.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="anim-"] { animation: none !important; }
+  .card-hover { transition: none; }
 }
