@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { playChime } from "@/lib/notifySound";
 
 type FeedItem = NonNullable<ReturnType<typeof useQuery<typeof api.activity.feed>>>[number];
 type Toast = FeedItem & { text: string; href: string; tone: "good" | "info" | "bad" };
@@ -45,6 +46,8 @@ export function Toasts() {
     const fresh = feed.filter((i) => !known.current!.has(i.key));
     if (fresh.length === 0) return;
     fresh.forEach((i) => known.current!.add(i.key));
+    // also for events that dont move a number (eg an approved booking that gets cancelled)
+    playChime();
     const add = fresh.map((i) => ({ ...i, ...describe(i) }));
     const t = setTimeout(() => setToasts((cur) => [...add, ...cur].slice(0, 4)), 0);
     return () => clearTimeout(t);
