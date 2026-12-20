@@ -235,6 +235,21 @@ export const incoming = query({
   },
 });
 
+// for the little number on the "Incoming requests" tab. only requests that still can be answered
+export const pendingIncomingCount = query({
+  args: {},
+  handler: async (ctx) => {
+    const viewer = await requireUser(ctx);
+    const mine = await ctx.db
+      .query("loans")
+      .withIndex("by_owner", (q) => q.eq("ownerId", viewer._id))
+      .order("desc")
+      .take(200);
+    const today = todayUTC();
+    return mine.filter((l) => l.status === "pending" && l.endDate >= today).length;
+  },
+});
+
 // admin overview, this one does show both names because moderating need it
 export const all = query({
   args: { status: v.optional(loanStatusValidator) },

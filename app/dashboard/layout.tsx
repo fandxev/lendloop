@@ -11,6 +11,7 @@ import { Logo } from "@/components/icons";
 import { EmptyArt } from "@/components/illustrations";
 import { TourProvider } from "@/components/tour/Tour";
 import { QuickGuide } from "@/components/tour/QuickGuide";
+import { setSoundOn, useChimeOnIncrease, useSoundOn, useTitleCount } from "@/lib/notifySound";
 
 const NAV = [
   { href: "/dashboard", label: "Browse", tour: "nav-browse" },
@@ -29,9 +30,30 @@ function EnsureUser({ children }: { children: ReactNode }) {
   return ready ? <>{children}</> : <Loading />;
 }
 
+function SoundToggle() {
+  const on = useSoundOn();
+  return (
+    <button
+      onClick={() => setSoundOn(!on)}
+      title={on ? "Sound for new requests is on" : "Sound for new requests is off"}
+      aria-label={on ? "Turn notification sound off" : "Turn notification sound on"}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full text-stone-500 transition hover:bg-white hover:text-leaf-700"
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.9 1.9 0 003.4 0" />
+        {!on && <path d="M3 3l18 18" />}
+      </svg>
+    </button>
+  );
+}
+
 function Nav() {
   const path = usePathname();
   const me = useQuery(api.users.me);
+  // live, convex pushes the new number as soon as someone sends a request
+  const incoming = useQuery(api.loans.pendingIncomingCount);
+  useChimeOnIncrease(incoming);
+  useTitleCount(incoming);
   const items = me?.role === "admin" ? [...NAV, { href: "/dashboard/admin", label: "Admin", tour: "nav-admin" }] : NAV;
   return (
     <nav className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto rounded-2xl bg-white/70 p-1 ring-1 ring-stone-200/80">
@@ -42,11 +64,22 @@ function Nav() {
             key={n.href}
             href={n.href}
             data-tour={n.tour}
-            className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+            className={`inline-flex items-center whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
               active ? "bg-leaf-600 text-white shadow-sm" : "text-stone-500 hover:bg-leaf-50 hover:text-leaf-700"
             }`}
           >
             {n.label}
+            {n.tour === "nav-incoming" && incoming ? (
+              <span
+                key={incoming}
+                aria-label={`${incoming} new`}
+                className={`anim-pop ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold ${
+                  active ? "bg-white text-leaf-700" : "bg-sun-500 text-white"
+                }`}
+              >
+                {incoming > 9 ? "9+" : incoming}
+              </span>
+            ) : null}
           </Link>
         );
       })}
@@ -61,7 +94,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <Link href="/">
           <Logo />
         </Link>
-        <UserButton />
+        <div className="flex items-center gap-1">
+          <Authenticated>
+            <SoundToggle />
+          </Authenticated>
+          <UserButton />
+        </div>
       </header>
       <AuthLoading>
         <Loading />
