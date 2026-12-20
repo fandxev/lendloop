@@ -37,7 +37,7 @@ export default function MyRequestsPage() {
               key={l._id}
               index={i}
               loan={l}
-              who={`${l.otherPartyName}'s`}
+              who={`from ${l.otherPartyName}`}
               actions={
                 l.status === "pending" && (
                   <Button variant="ghost" disabled={busyId === l._id} onClick={() => run(l._id, () => cancel({ loanId: l._id }))}>

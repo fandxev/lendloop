@@ -41,10 +41,11 @@ export function Person({
       <rect x={2} y={-40} width={9} height={39} rx={4} fill={pants} />
       <ellipse cx={-5} cy={-1.5} rx={7} ry={3.5} fill="#3a3330" />
       <ellipse cx={8} cy={-1.5} rx={7} ry={3.5} fill="#3a3330" />
+      {/* long hair hangs behind the head, drawn before the body so the shirt covers the ends */}
+      {hairStyle === "long" && <rect x={-20} y={-122} width={26} height={36} rx={11} fill={hair} />}
       {/* body */}
       <rect x={-17} y={-97} width={34} height={63} rx={15} fill={shirt} />
       {/* hair behind the head */}
-      {hairStyle === "long" && <rect x={-18} y={-120} width={33} height={34} rx={12} fill={hair} />}
       {hairStyle === "bun" && <circle cx={-6} cy={-131} r={7.5} fill={hair} />}
       {/* head */}
       <circle cx={0} cy={-113} r={16} fill={skin} />
