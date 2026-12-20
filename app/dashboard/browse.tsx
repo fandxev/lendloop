@@ -5,7 +5,8 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { CATEGORY_LABEL, CONDITION_LABEL, CategoryKey } from "@/lib/labels";
-import { AvailabilityBadge, Badge, Button, CategoryFilter, Empty, Loading } from "@/components/ui";
+import { AvailabilityBadge, Badge, Button, CategoryFilter, Empty, Loading, PageHeader } from "@/components/ui";
+import { Avatar, CategoryIcon } from "@/components/icons";
 import { BorrowDialog } from "@/components/BorrowDialog";
 
 export default function BrowsePage() {
@@ -15,43 +16,49 @@ export default function BrowsePage() {
 
   return (
     <div className="space-y-5">
+      <PageHeader title="Around the neighbourhood" subtitle="Things your neighbours are happy to lend. Ask for the days you need" />
       <CategoryFilter value={category} onChange={setCategory} />
       {tools === undefined ? (
         <Loading />
       ) : tools.length === 0 ? (
-        <Empty>No tools in this category yet</Empty>
+        <Empty art="box" title={category ? "Nothing in this category yet" : "No tools listed yet"}>
+          Maybe you have one? List it from My listings and your neighbours will see it here
+        </Empty>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
-          {tools.map((t) => (
-            <li key={t._id} className="flex flex-col rounded-xl border border-stone-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-medium">{t.name}</p>
+          {tools.map((t, i) => (
+            <li
+              key={t._id}
+              className="card card-hover anim-fade-up flex flex-col p-4"
+              style={{ animationDelay: `${Math.min(i, 8) * 0.04}s` }}
+            >
+              <div className="flex items-start gap-3">
+                <CategoryIcon category={t.category} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-semibold leading-snug">{t.name}</p>
+                    <AvailabilityBadge booking={t.booking} />
+                  </div>
                   <p className="text-sm text-stone-500">
                     {CATEGORY_LABEL[t.category]} · {CONDITION_LABEL[t.condition]}
                   </p>
                 </div>
-                <AvailabilityBadge booking={t.booking} />
               </div>
-              {t.description && <p className="mt-2 text-sm text-stone-600">{t.description}</p>}
-              <div className="mt-auto flex items-center justify-between pt-4">
-                <span className="text-xs text-stone-500">
-                  {t.isMine ? "Your listing" : `Lent by ${t.owner.name}`}
-                  {t.owner.trustedLender && (
-                    <span className="ml-1.5">
-                      <Badge tone="blue">Trusted Lender</Badge>
-                    </span>
-                  )}
+              {t.description && <p className="mt-3 text-sm text-stone-600">{t.description}</p>}
+              <div className="flex-1" />
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
+                <span className="flex min-w-0 items-center gap-2 text-sm text-stone-600">
+                  <Avatar name={t.owner.name} />
+                  <span className="truncate">{t.isMine ? "Your listing" : t.owner.name}</span>
+                  {t.owner.trustedLender && <Badge tone="blue">★ Trusted</Badge>}
                 </span>
                 {!t.isMine &&
                   (t.iRequested ? (
                     <Button variant="ghost" disabled title="Waiting for the owner, see My requests">
-                      Requested
+                      Requested ✓
                     </Button>
                   ) : (
-                    <Button variant="ghost" onClick={() => setBorrowing({ id: t._id, name: t.name })}>
-                      Request to borrow
-                    </Button>
+                    <Button onClick={() => setBorrowing({ id: t._id, name: t.name })}>Ask to borrow</Button>
                   ))}
               </div>
             </li>
