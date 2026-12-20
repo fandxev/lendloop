@@ -12,6 +12,7 @@ import { useRunner } from "@/lib/useRunner";
 export default function MyRequestsPage() {
   const loans = useQuery(api.loans.myRequests);
   const cancel = useMutation(api.loans.cancel);
+  const reportReturned = useMutation(api.loans.reportReturned);
   const { busyId, errorFor, run } = useRunner();
 
   // opening this page clears the number on the tab. we keep the previous "seen" time
@@ -32,7 +33,10 @@ export default function MyRequestsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Things I asked for" subtitle="Follow your borrow requests here. Plans changed? You can cancel until the loan starts" />
+      <PageHeader
+        title="Things I asked for"
+        subtitle="Follow your borrow requests here. Plans changed? You can cancel until the loan starts"
+      />
       {loans === undefined ? (
         <Loading />
       ) : loans.length === 0 ? (
@@ -40,7 +44,10 @@ export default function MyRequestsPage() {
           art="wave"
           title="No requests yet"
           action={
-            <Link href="/dashboard" className="inline-flex rounded-xl bg-leaf-600 px-4 py-2 text-sm font-semibold text-white hover:bg-leaf-700">
+            <Link
+              href="/dashboard"
+              className="inline-flex rounded-xl bg-leaf-600 px-4 py-2 text-sm font-semibold text-white hover:bg-leaf-700"
+            >
               Browse the neighbourhood
             </Link>
           }
@@ -51,6 +58,7 @@ export default function MyRequestsPage() {
         <ul className="space-y-3" data-tour="request-list">
           {loans.map((l, i) => {
             const canCancel = l.status === "pending" || (l.status === "approved" && !hasStarted(l));
+            const canReport = l.status === "approved" && hasStarted(l) && !l.returnReportedAt;
             return (
               <LoanRow
                 key={l._id}
@@ -63,29 +71,45 @@ export default function MyRequestsPage() {
                 hint={
                   isExpired(l)
                     ? `${l.otherPartyName} didn't answer before the dates passed. You can cancel this one and ask again for new days`
-                    : l.status === "approved" && !hasStarted(l)
-                      ? `Approved! Sort out the pick up with ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""}`
-                      : l.status === "approved"
-                        ? // same day loans need the contact too, for the pick up and for giving it back
-                          `On loan now. Contact ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""} for the pick up, and give it back by ${formatDay(l.endDate)}`
-                        : undefined
+                    : l.returnReportedAt
+                      ? `You told ${l.otherPartyName} it's back. Once they confirm, this one is done`
+                      : l.status === "approved" && !hasStarted(l)
+                        ? `Approved! Sort out the pick up with ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""}`
+                        : l.status === "approved"
+                          ? // same day loans need the contact too, for the pick up and for giving it back
+                            `On loan now. Contact ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""} for the pick up, and give it back by ${formatDay(l.endDate)}`
+                          : undefined
                 }
                 hintTone={isExpired(l) ? "warn" : "info"}
                 actions={
-                  canCancel && (
+                  canReport ? (
                     <Button
                       variant="ghost"
                       disabled={busyId === l._id}
                       onClick={() => {
-                        const msg =
-                          l.status === "approved"
-                            ? `Cancel your booking of ${l.toolName}? ${l.otherPartyName} will be told`
-                            : `Cancel your request for ${l.toolName}?`;
-                        if (askSure(msg)) run(l._id, () => cancel({ loanId: l._id }));
+                        if (askSure(`Did you give ${l.toolName} back to ${l.otherPartyName}? They will be asked to confirm`)) {
+                          run(l._id, () => reportReturned({ loanId: l._id }));
+                        }
                       }}
                     >
-                      {l.status === "approved" ? "Cancel booking" : "Cancel request"}
+                      I gave it back
                     </Button>
+                  ) : (
+                    canCancel && (
+                      <Button
+                        variant="ghost"
+                        disabled={busyId === l._id}
+                        onClick={() => {
+                          const msg =
+                            l.status === "approved"
+                              ? `Cancel your booking of ${l.toolName}? ${l.otherPartyName} will be told`
+                              : `Cancel your request for ${l.toolName}?`;
+                          if (askSure(msg)) run(l._id, () => cancel({ loanId: l._id }));
+                        }}
+                      >
+                        {l.status === "approved" ? "Cancel booking" : "Cancel request"}
+                      </Button>
+                    )
                   )
                 }
               />

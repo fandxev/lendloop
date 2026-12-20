@@ -12,6 +12,8 @@ function describe(i: FeedItem): Omit<Toast, keyof FeedItem> {
   switch (i.type) {
     case "requested":
       return { text: `${i.who} wants to borrow your ${i.toolName}`, href: "/dashboard/incoming", tone: "info" };
+    case "return_reported":
+      return { text: `${i.who} says the ${i.toolName} is back. Please confirm`, href: "/dashboard/incoming", tone: "info" };
     case "cancelled_by_borrower":
       return { text: `${i.who} cancelled the request for ${i.toolName}`, href: "/dashboard/incoming", tone: "info" };
     case "approved":

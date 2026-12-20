@@ -17,6 +17,7 @@ export type LoanView = {
   otherPartyName?: string;
   otherPartyContact?: string | null;
   decidedAt?: number | null;
+  returnReportedAt?: number | null;
   lastActivity: { kind: string; status: string; at: number } | null;
 };
 
@@ -40,12 +41,17 @@ export function StatusBadge({
   startDate,
   endDate,
   viewer = "admin",
+  returnReported = false,
 }: {
   status: Status;
   startDate: string;
   endDate: string;
   viewer?: Viewer;
+  returnReported?: boolean;
 }) {
+  if (status === "approved" && returnReported) {
+    return <Badge tone="amber">{viewer === "owner" ? "Says it's back" : "Waiting for confirm"}</Badge>;
+  }
   if (isOverdue(status, endDate)) return <Badge tone="red">Overdue</Badge>;
   if (isExpired({ status, endDate })) return <Badge>Expired</Badge>;
   if (status === "approved" && startDate > todayUTC()) return <Badge tone="blue">Approved</Badge>;
@@ -155,7 +161,13 @@ export function LoanRow({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
-            {loan.toolName} <StatusBadge status={loan.status} startDate={loan.startDate} endDate={loan.endDate} viewer={viewer} />
+            {loan.toolName} <StatusBadge
+              status={loan.status}
+              startDate={loan.startDate}
+              endDate={loan.endDate}
+              viewer={viewer}
+              returnReported={!!loan.returnReportedAt}
+            />
           </p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-stone-500">
             <span className="inline-flex items-center gap-1">

@@ -24,7 +24,10 @@ export default function IncomingPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Requests for my stuff" subtitle="Neighbours who want to borrow your tools. Approve, decline, and mark them returned" />
+      <PageHeader
+        title="Requests for my stuff"
+        subtitle="Neighbours who want to borrow your tools. Approve, decline, and mark them returned"
+      />
 
       {loans === undefined ? (
         <Loading />
@@ -99,18 +102,20 @@ export default function IncomingPage() {
                       who={l.otherPartyName}
                       error={errorFor(l._id)}
                       hint={
-                        !l.otherPartyContact
-                          ? undefined
-                          : !started
-                            ? `Booked. Arrange the hand over with ${l.otherPartyName} at ${l.otherPartyContact}`
-                            : `With ${l.otherPartyName} until ${formatDay(l.endDate)}. Contact: ${l.otherPartyContact}`
+                        l.returnReportedAt
+                          ? `${l.otherPartyName} says they gave it back. Got it? Check it's ok and mark it returned. Not back yet? Contact ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""}`
+                          : !l.otherPartyContact
+                            ? undefined
+                            : !started
+                              ? `Booked. Arrange the hand over with ${l.otherPartyName} at ${l.otherPartyContact}`
+                              : `With ${l.otherPartyName} until ${formatDay(l.endDate)}. Contact: ${l.otherPartyContact}`
                       }
-                      hintTone="info"
+                      hintTone={l.returnReportedAt ? "warn" : "info"}
                       actionsTour={i === 0 ? "return-button" : undefined}
                       actions={
                         started ? (
                           <Button
-                            variant="ghost"
+                            variant={l.returnReportedAt ? "primary" : "ghost"}
                             disabled={busyId === l._id}
                             onClick={() => {
                               if (askSure(`Got ${l.toolName} back from ${l.otherPartyName}?`)) {
@@ -146,8 +151,7 @@ export default function IncomingPage() {
       {history.length > 0 && (
         <details className="card group">
           <summary className="flex cursor-pointer list-none items-center justify-between p-4 text-sm font-semibold text-stone-600">
-            History ({history.length})
-            <span className="transition group-open:rotate-180">⌄</span>
+            History ({history.length})<span className="transition group-open:rotate-180">⌄</span>
           </summary>
           <ul className="space-y-3 border-t border-stone-100 p-3">
             {history.map((l, i) => (

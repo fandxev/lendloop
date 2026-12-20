@@ -141,7 +141,9 @@ There is no button to become admin. It is an `internalMutation` you can only run
 
 Some other rules enforced server side: cant borrow your own tool, no past start date, max 30 days, one pending request per tool per person, no overlapping approved loans (a tool can have several bookings as long as the days dont clash), owner cant delete a tool while it is lent out. If an admin removes a listing, the open requests and bookings get cancelled and those borrowers get a notification
 
-Plans change, so: the borrower can cancel a request, or an approved booking as long as it hasnt started. The owner can cancel a booking that hasnt started too (the borrower gets told). Once it started, only "mark returned" is left. A request nobody answered before its dates passed shows as expired, cant be approved, and doesnt block asking again
+Plans change, so: the borrower can cancel a request, or an approved booking as long as it hasnt started. The owner can cancel a booking that hasnt started too (the borrower gets told). Once it started, only "mark returned" is left.
+
+Giving it back is two steps on purpose. The borrower can press "I gave it back", but that does not close the loan, it only asks the owner to confirm (toast, number on their tab, n8n message) and stops the overdue reminders for that loan. Only the owner can mark it returned, because they are the one who can see the tool is really back. Otherwise a borrower could close a loan while the tool is still in their garage. A request nobody answered before its dates passed shows as expired, cant be approved, and doesnt block asking again
 
 A tool shows as not available (and is hidden from the public page) as long as it has an approved loan that is not returned yet, even if that loan starts next week. Signed in users still see it in Browse with "Booked from ..." and can ask for other days
 
