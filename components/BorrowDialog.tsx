@@ -5,8 +5,9 @@ import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { errorMessage, todayUTC } from "@/lib/labels";
-import { Button } from "./ui";
+import { Button, ErrorNote } from "./ui";
 import { Modal } from "./Modal";
+import { EmptyArt } from "./illustrations";
 
 export function BorrowDialog({ tool, onClose }: { tool: { id: Id<"tools">; name: string }; onClose: () => void }) {
   const request = useMutation(api.loans.request);
@@ -35,9 +36,11 @@ export function BorrowDialog({ tool, onClose }: { tool: { id: Id<"tools">; name:
   return (
     <Modal title={`Borrow ${tool.name}`} onClose={onClose}>
       {done ? (
-        <div className="space-y-4">
-          <p className="text-sm text-stone-600">Request sent. The owner will get a notification, you can follow it in My requests</p>
-          <Button onClick={onClose}>Ok</Button>
+        <div className="anim-fade-up space-y-3 text-center">
+          <EmptyArt kind="wave" />
+          <p className="font-display text-lg font-bold">Request sent!</p>
+          <p className="text-sm text-stone-600">The owner gets a notification. You can follow it in My requests</p>
+          <Button onClick={onClose}>Ok, got it</Button>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
@@ -74,7 +77,7 @@ export function BorrowDialog({ tool, onClose }: { tool: { id: Id<"tools">; name:
               placeholder="e.g. need it to hang some shelves, can pick up after 5pm"
             />
           </label>
-          {error && <p className="text-sm text-red-700">{error}</p>}
+          <ErrorNote>{error}</ErrorNote>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel

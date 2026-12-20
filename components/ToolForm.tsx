@@ -13,7 +13,7 @@ import {
   ConditionKey,
   errorMessage,
 } from "@/lib/labels";
-import { Button } from "./ui";
+import { Button, ErrorNote } from "./ui";
 import { Modal } from "./Modal";
 
 type Values = { name: string; category: CategoryKey; condition: ConditionKey; description: string };
@@ -99,7 +99,7 @@ export function ToolForm({
             placeholder="Comes with 2 batteries and a basic bit set"
           />
         </label>
-        {error && <p className="text-sm text-red-700">{error}</p>}
+        <ErrorNote>{error}</ErrorNote>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel

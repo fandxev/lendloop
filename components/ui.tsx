@@ -109,3 +109,17 @@ export function AvailabilityBadge({ booking }: { booking: { startDate: string; e
   if (booking.startDate > todayUTC()) return <Badge tone="blue">Booked from {formatDay(booking.startDate)}</Badge>;
   return <Badge tone="amber">On loan until {formatDay(booking.endDate)}</Badge>;
 }
+
+export function ErrorNote({ children }: { children: ReactNode }) {
+  if (!children) return null;
+  return <p className="anim-pop rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">{children}</p>;
+}
+
+export function SectionTitle({ children, count }: { children: ReactNode; count?: number }) {
+  return (
+    <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-stone-500">
+      {children}
+      {count !== undefined && <span className="rounded-full bg-stone-200/70 px-2 text-xs text-stone-600">{count}</span>}
+    </h2>
+  );
+}

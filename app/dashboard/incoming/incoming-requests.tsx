@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Button, Empty, Loading } from "@/components/ui";
+import { Button, Empty, ErrorNote, Loading, PageHeader, SectionTitle } from "@/components/ui";
 import { LoanRow } from "@/components/LoanRow";
 import { useRunner } from "@/lib/useRunner";
 
@@ -13,52 +13,82 @@ export default function IncomingPage() {
   const markReturned = useMutation(api.loans.markReturned);
   const { busyId, error, run } = useRunner();
 
-  if (loans === undefined) return <Loading />;
-
-  const open = loans.filter((l) => l.status === "pending" || l.status === "approved");
-  const history = loans.filter((l) => l.status !== "pending" && l.status !== "approved");
+  const pending = loans?.filter((l) => l.status === "pending") ?? [];
+  const lent = loans?.filter((l) => l.status === "approved") ?? [];
+  const history = loans?.filter((l) => l.status !== "pending" && l.status !== "approved") ?? [];
 
   return (
-    <div className="space-y-6">
-      <p className="text-sm text-stone-500">Requests for the tools you lend</p>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+    <div className="space-y-5">
+      <PageHeader title="Requests for my stuff" subtitle="Neighbours who want to borrow your tools. Approve, decline, and mark them returned" />
+      <ErrorNote>{error}</ErrorNote>
 
-      {open.length === 0 ? (
-        <Empty>Nothing waiting on you right now</Empty>
+      {loans === undefined ? (
+        <Loading />
+      ) : pending.length + lent.length === 0 ? (
+        <Empty art="wait" title="Nothing waiting on you">
+          When a neighbour asks for one of your tools it shows up here
+        </Empty>
       ) : (
-        <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
-          {open.map((l) => (
-            <LoanRow
-              key={l._id}
-              loan={l}
-              who={`by ${l.otherPartyName}`}
-              actions={
-                l.status === "pending" ? (
-                  <>
-                    <Button disabled={busyId === l._id} onClick={() => run(l._id, () => approve({ loanId: l._id }))}>
-                      Approve
-                    </Button>
-                    <Button variant="ghost" disabled={busyId === l._id} onClick={() => run(l._id, () => decline({ loanId: l._id }))}>
-                      Decline
-                    </Button>
-                  </>
-                ) : (
-                  <Button variant="ghost" disabled={busyId === l._id} onClick={() => run(l._id, () => markReturned({ loanId: l._id }))}>
-                    Mark returned
-                  </Button>
-                )
-              }
-            />
-          ))}
-        </ul>
+        <div className="space-y-6" data-tour="incoming-list">
+          {pending.length > 0 && (
+            <section>
+              <SectionTitle count={pending.length}>Waiting for your answer</SectionTitle>
+              <ul className="space-y-3">
+                {pending.map((l, i) => (
+                  <LoanRow
+                    key={l._id}
+                    index={i}
+                    loan={l}
+                    who={`${l.otherPartyName} asks`}
+                    actionsTour={i === 0 ? "approve-actions" : undefined}
+                    actions={
+                      <>
+                        <Button disabled={busyId === l._id} onClick={() => run(l._id, () => approve({ loanId: l._id }))}>
+                          Approve
+                        </Button>
+                        <Button variant="ghost" disabled={busyId === l._id} onClick={() => run(l._id, () => decline({ loanId: l._id }))}>
+                          Decline
+                        </Button>
+                      </>
+                    }
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+          {lent.length > 0 && (
+            <section>
+              <SectionTitle count={lent.length}>Lent out or booked</SectionTitle>
+              <ul className="space-y-3">
+                {lent.map((l, i) => (
+                  <LoanRow
+                    key={l._id}
+                    index={i}
+                    loan={l}
+                    who={l.otherPartyName ?? ""}
+                    actionsTour={i === 0 ? "return-button" : undefined}
+                    actions={
+                      <Button variant="ghost" disabled={busyId === l._id} onClick={() => run(l._id, () => markReturned({ loanId: l._id }))}>
+                        Mark returned
+                      </Button>
+                    }
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       )}
 
       {history.length > 0 && (
-        <details className="rounded-xl border border-stone-200 bg-white">
-          <summary className="cursor-pointer p-4 text-sm text-stone-600">History ({history.length})</summary>
-          <ul className="divide-y divide-stone-200 border-t border-stone-200">
-            {history.map((l) => (
-              <LoanRow key={l._id} loan={l} who={`by ${l.otherPartyName}`} />
+        <details className="card group">
+          <summary className="flex cursor-pointer list-none items-center justify-between p-4 text-sm font-semibold text-stone-600">
+            History ({history.length})
+            <span className="transition group-open:rotate-180">⌄</span>
+          </summary>
+          <ul className="space-y-3 border-t border-stone-100 p-3">
+            {history.map((l, i) => (
+              <LoanRow key={l._id} index={i} loan={l} who={l.otherPartyName ?? ""} />
             ))}
           </ul>
         </details>

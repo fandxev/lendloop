@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { CATEGORY_LABEL, formatDay, timeAgo } from "@/lib/labels";
-import { Badge, Button, Empty, Loading } from "@/components/ui";
+import { Badge, Button, Empty, ErrorNote, Loading, PageHeader } from "@/components/ui";
+import { Avatar, CategoryIcon } from "@/components/icons";
 import { ActivityLine, StatusBadge } from "@/components/LoanRow";
 import { useRunner } from "@/lib/useRunner";
 
@@ -16,15 +17,22 @@ export default function AdminPage() {
 
   if (me === undefined) return <Loading />;
   // just UX, the queries below throw FORBIDDEN for non admins anyway
-  if (me?.role !== "admin") return <Empty>This page is for admins</Empty>;
+  if (me?.role !== "admin") return <Empty art="wait" title="Admins only">This page is for the people who look after LendLoop</Empty>;
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
+      <PageHeader title="Admin" subtitle="Keep an eye on loans, listings, lenders and the automations" />
+      <div className="no-scrollbar inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-stone-200/50 p-1">
         {TABS.map((t) => (
-          <Button key={t} variant={tab === t ? "primary" : "ghost"} onClick={() => setTab(t)}>
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+              tab === t ? "bg-white text-ink shadow-sm" : "text-stone-500 hover:text-ink"
+            }`}
+          >
             {t}
-          </Button>
+          </button>
         ))}
       </div>
       {tab === "Loans" && <AllLoans />}
@@ -38,11 +46,11 @@ export default function AdminPage() {
 function AllLoans() {
   const loans = useQuery(api.loans.all, {});
   if (loans === undefined) return <Loading />;
-  if (loans.length === 0) return <Empty>No loans yet</Empty>;
+  if (loans.length === 0) return <Empty art="wait" title="No loans yet" />;
   return (
-    <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+    <div className="card anim-fade-up overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-stone-200 text-stone-500">
+        <thead className="border-b border-stone-100 bg-stone-50/60 text-stone-500">
           <tr>
             <th className="p-3 font-medium">Tool</th>
             <th className="p-3 font-medium">Lender → Borrower</th>
@@ -77,18 +85,21 @@ function AllListings() {
   const remove = useMutation(api.tools.remove);
   const { busyId, error, run } = useRunner();
   if (tools === undefined) return <Loading />;
-  if (tools.length === 0) return <Empty>No listings</Empty>;
+  if (tools.length === 0) return <Empty art="box" title="No listings" />;
   return (
     <>
-      {error && <p className="text-sm text-red-700">{error}</p>}
-      <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+      <ErrorNote>{error}</ErrorNote>
+      <ul className="card anim-fade-up divide-y divide-stone-100">
         {tools.map((t) => (
           <li key={t._id} className="flex items-center justify-between gap-3 p-4">
-            <div>
-              <p className="font-medium">{t.name}</p>
-              <p className="text-sm text-stone-500">
-                {CATEGORY_LABEL[t.category]} · by {t.owner.name}
-              </p>
+            <div className="flex items-center gap-3">
+              <CategoryIcon category={t.category} size="sm" />
+              <div>
+                <p className="font-medium">{t.name}</p>
+                <p className="text-sm text-stone-500">
+                  {CATEGORY_LABEL[t.category]} · by {t.owner.name}
+                </p>
+              </div>
             </div>
             <Button
               variant="danger"
@@ -113,17 +124,20 @@ function Lenders() {
   const setTrusted = useMutation(api.users.setTrustedLender);
   const { busyId, run } = useRunner();
   if (lenders === undefined) return <Loading />;
-  if (lenders.length === 0) return <Empty>Nobody has listed a tool yet</Empty>;
+  if (lenders.length === 0) return <Empty art="box" title="Nobody has listed a tool yet" />;
   return (
-    <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+    <ul className="card anim-fade-up divide-y divide-stone-100">
       {lenders.map((u) => (
         <li key={u._id} className="flex items-center justify-between gap-3 p-4">
-          <div>
-            <p className="font-medium">
-              {u.name} {u.trustedLender && <Badge tone="blue">Trusted Lender</Badge>}{" "}
-              {u.role === "admin" && <Badge>admin</Badge>}
-            </p>
-            {u.email && <p className="text-sm text-stone-500">{u.email}</p>}
+          <div className="flex items-center gap-3">
+            <Avatar name={u.name} />
+            <div>
+              <p className="font-medium">
+                {u.name} {u.trustedLender && <Badge tone="blue">Trusted Lender</Badge>}{" "}
+                {u.role === "admin" && <Badge>admin</Badge>}
+              </p>
+              {u.email && <p className="text-sm text-stone-500">{u.email}</p>}
+            </div>
           </div>
           <Button
             variant={u.trustedLender ? "ghost" : "primary"}
@@ -141,9 +155,9 @@ function Lenders() {
 function AutomationFailures() {
   const failures = useQuery(api.automation.recentFailures);
   if (failures === undefined) return <Loading />;
-  if (failures.length === 0) return <Empty>No failed automations. All good</Empty>;
+  if (failures.length === 0) return <Empty art="wave" title="All good">No failed automations</Empty>;
   return (
-    <ul className="divide-y divide-stone-200 rounded-xl border border-red-200 bg-white">
+    <ul className="card anim-fade-up divide-y divide-stone-100 !border-red-200">
       {failures.map((f) => (
         <li key={f._id} className="p-4 text-sm">
           <p className="font-medium text-red-700">
