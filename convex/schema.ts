@@ -47,6 +47,9 @@ export default defineSchema({
     cancelReason: v.optional(v.union(v.literal("borrower"), v.literal("owner"), v.literal("listing_removed"))),
     decidedAt: v.optional(v.number()),
     returnedAt: v.optional(v.number()),
+    // borrower says "i gave it back". does not close the loan, only the owner can do that,
+    // but it pauses the overdue reminders and asks the owner to confirm
+    returnReportedAt: v.optional(v.number()),
   })
     .index("by_tool", ["toolId", "status"])
     .index("by_owner", ["ownerId"])

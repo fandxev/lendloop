@@ -39,7 +39,10 @@ export const badges = query({
     const [asOwner, asBorrower] = await Promise.all([recentAsOwner(ctx, viewer._id), recentAsBorrower(ctx, viewer._id)]);
 
     // incoming: requests that still need an answer
-    const incoming = asOwner.filter((l) => l.status === "pending" && l.endDate >= today).length;
+    // + loans the borrower says are back, the owner has to confirm those
+    const incoming = asOwner.filter(
+      (l) => (l.status === "pending" && l.endDate >= today) || (l.status === "approved" && l.returnReportedAt),
+    ).length;
     // my requests: owner decided something since the last time i opened that page
     const seen = viewer.requestsSeenAt ?? 0;
     const updates = asBorrower.filter((l) => isNewsForBorrower(l) && l.decidedAt! > seen).length;
@@ -69,7 +72,7 @@ export const markSeen = mutation({
 
 type Item = {
   key: string;
-  type: "requested" | "cancelled_by_borrower" | "approved" | "declined" | "cancelled_by_owner" | "listing_removed";
+  type: "requested" | "cancelled_by_borrower" | "return_reported" | "approved" | "declined" | "cancelled_by_owner" | "listing_removed";
   toolName: string;
   who: string;
   at: number;
@@ -88,6 +91,8 @@ export const feed = query({
     for (const l of asOwner.slice(0, 15)) {
       if (l.status === "pending") {
         items.push({ key: `${l._id}:requested`, type: "requested", toolName: l.toolName, who: await firstName(l.borrowerId), at: l._creationTime });
+      } else if (l.status === "approved" && l.returnReportedAt) {
+        items.push({ key: `${l._id}:return_reported`, type: "return_reported", toolName: l.toolName, who: await firstName(l.borrowerId), at: l.returnReportedAt });
       } else if (l.status === "cancelled" && l.cancelReason === "borrower" && l.decidedAt) {
         items.push({ key: `${l._id}:cancelled_by_borrower`, type: "cancelled_by_borrower", toolName: l.toolName, who: await firstName(l.borrowerId), at: l.decidedAt });
       }

@@ -179,6 +179,24 @@ export const markReturned = mutation({
 
 // ---- reads ----
 
+// borrower side of giving it back. only a "please confirm" to the owner, the loan stays open
+// until the owner marks it returned (they are the one who can see the tool is really back)
+export const reportReturned = mutation({
+  args: { loanId: v.id("loans") },
+  handler: async (ctx, { loanId }) => {
+    const viewer = await requireUser(ctx);
+    const loan = await loadLoan(ctx, loanId);
+    if (loan.borrowerId !== viewer._id) forbidden("Only the borrower can say they gave it back");
+    if (loan.status !== "approved") badInput("This loan is not open anymore");
+    if (loan.startDate > todayUTC()) badInput("This loan hasnt started yet, cancel the booking instead");
+    // double click or two tabs, nothing more to do
+    if (loan.returnReportedAt) return;
+
+    await ctx.db.patch("loans", loan._id, { returnReportedAt: Date.now() });
+    await queueLoanNotification(ctx, loan._id, "return_reported");
+  },
+});
+
 async function lastActivity(ctx: QueryCtx, loanId: Id<"loans">) {
   const ev = await ctx.db
     .query("automationEvents")
@@ -206,6 +224,7 @@ async function shape(ctx: QueryCtx, loan: Doc<"loans">, viewerId: Id<"users">) {
     // before that, and after it's done, nobody sees the other person's email
     otherPartyContact: loan.status === "approved" ? (other?.email ?? null) : null,
     decidedAt: loan.decidedAt ?? null,
+    returnReportedAt: loan.status === "approved" ? (loan.returnReportedAt ?? null) : null,
     cancelReason: loan.cancelReason ?? null,
     lastActivity: await lastActivity(ctx, loan._id),
   };

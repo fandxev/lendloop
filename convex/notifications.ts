@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { env, internalAction, internalMutation, internalQuery, MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
-import { LoanStatus } from "./lib/validators";
+import type { LoanStatus } from "./lib/validators";
 import { signRequest } from "./lib/signing";
 
 const MAX_ATTEMPTS = 5;
@@ -10,7 +10,10 @@ const MAX_ATTEMPTS = 5;
 // Record that a notification should go out for this loan status change, then
 // hand it to a scheduled action (scheduled only if the mutation commits).
 // Status only move forward so loanId + status is a natural idempotency key
-export async function queueLoanNotification(ctx: MutationCtx, loanId: Id<"loans">, status: LoanStatus) {
+// besides the statuses there is one extra event: the borrower reported it back (asks the owner to confirm)
+export type LoanEvent = LoanStatus | "return_reported";
+
+export async function queueLoanNotification(ctx: MutationCtx, loanId: Id<"loans">, status: LoanEvent) {
   const key = `request_notification:${loanId}:${status}`;
   const existing = await ctx.db
     .query("automationEvents")
@@ -30,8 +33,9 @@ export async function queueLoanNotification(ctx: MutationCtx, loanId: Id<"loans"
 }
 
 // who gets told about what
-const RECIPIENT: Record<LoanStatus, "owner" | "borrower"> = {
+const RECIPIENT: Record<LoanEvent, "owner" | "borrower"> = {
   pending: "owner",
+  return_reported: "owner",
   cancelled: "owner",
   approved: "borrower",
   declined: "borrower",
@@ -48,7 +52,7 @@ export const buildPayload = internalQuery({
     const loan = await ctx.db.get("loans", event.loanId);
     if (!loan) return null;
 
-    const status = event.key.split(":")[2] as LoanStatus;
+    const status = event.key.split(":")[2] as LoanEvent;
     // a cancel can come from either side (or an admin removing the listing), tell the other one
     const reason = status === "cancelled" ? loan.cancelReason : undefined;
     const to = reason === "listing_removed" || reason === "owner" ? "borrower" : RECIPIENT[status];

@@ -14,6 +14,8 @@ export const overdueForReminder = internalQuery({
 
     const out = [];
     for (const loan of loans) {
+      // borrower said they gave it back, waiting on the owner to confirm. dont nag the borrower
+      if (loan.returnReportedAt) continue;
       const reminderKey = `overdue_reminder:${loan._id}:${asOf}`;
       const done = await ctx.db
         .query("automationEvents")
