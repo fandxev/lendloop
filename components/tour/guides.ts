@@ -111,7 +111,7 @@ export const GUIDES: Guide[] = [
         route: "/dashboard/incoming",
         target: "return-button",
         title: "Got it back?",
-        body: "Mark it returned so it's free again. If it's late, the borrower gets a friendly reminder automatically",
+        body: "Mark it returned so it's free again (before the loan starts this button says Cancel booking). If it's late, the borrower gets a friendly reminder automatically",
         missing: "After you lend something out, a Mark returned button shows up here",
       },
     ],

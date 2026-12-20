@@ -53,3 +53,16 @@ export function errorMessage(err: unknown) {
   if (data?.message) return data.message;
   return "Something went wrong, please try again";
 }
+
+// same rule as convex/lib/dates.ts, both ends inclusive
+export function rangesOverlap(a: { startDate: string; endDate: string }, b: { startDate: string; endDate: string }) {
+  return a.startDate <= b.endDate && b.startDate <= a.endDate;
+}
+
+export function formatRange(r: { startDate: string; endDate: string }) {
+  return r.startDate === r.endDate ? formatDay(r.startDate) : `${formatDay(r.startDate)} – ${formatDay(r.endDate)}`;
+}
+
+export function askSure(message: string) {
+  return typeof window === "undefined" || window.confirm(message);
+}

@@ -3,19 +3,19 @@
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Button, Empty, ErrorNote, Loading, PageHeader } from "@/components/ui";
-import { LoanRow } from "@/components/LoanRow";
+import { askSure } from "@/lib/labels";
+import { Button, Empty, Loading, PageHeader } from "@/components/ui";
+import { LoanRow, hasStarted, isExpired } from "@/components/LoanRow";
 import { useRunner } from "@/lib/useRunner";
 
 export default function MyRequestsPage() {
   const loans = useQuery(api.loans.myRequests);
   const cancel = useMutation(api.loans.cancel);
-  const { busyId, error, run } = useRunner();
+  const { busyId, errorFor, run } = useRunner();
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Things I asked for" subtitle="Follow your borrow requests here. You can cancel while it's still waiting" />
-      <ErrorNote>{error}</ErrorNote>
+      <PageHeader title="Things I asked for" subtitle="Follow your borrow requests here. Plans changed? You can cancel until the loan starts" />
       {loans === undefined ? (
         <Loading />
       ) : loans.length === 0 ? (
@@ -32,21 +32,44 @@ export default function MyRequestsPage() {
         </Empty>
       ) : (
         <ul className="space-y-3" data-tour="request-list">
-          {loans.map((l, i) => (
-            <LoanRow
-              key={l._id}
-              index={i}
-              loan={l}
-              who={`from ${l.otherPartyName}`}
-              actions={
-                l.status === "pending" && (
-                  <Button variant="ghost" disabled={busyId === l._id} onClick={() => run(l._id, () => cancel({ loanId: l._id }))}>
-                    Cancel request
-                  </Button>
-                )
-              }
-            />
-          ))}
+          {loans.map((l, i) => {
+            const canCancel = l.status === "pending" || (l.status === "approved" && !hasStarted(l));
+            return (
+              <LoanRow
+                key={l._id}
+                index={i}
+                loan={l}
+                viewer="borrower"
+                who={`from ${l.otherPartyName}`}
+                error={errorFor(l._id)}
+                hint={
+                  isExpired(l)
+                    ? `${l.otherPartyName} didn't answer before the dates passed. You can cancel this one and ask again for new days`
+                    : l.status === "approved" && !hasStarted(l)
+                      ? `Approved! Sort out the pick up with ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""}`
+                      : undefined
+                }
+                hintTone={isExpired(l) ? "warn" : "info"}
+                actions={
+                  canCancel && (
+                    <Button
+                      variant="ghost"
+                      disabled={busyId === l._id}
+                      onClick={() => {
+                        const msg =
+                          l.status === "approved"
+                            ? `Cancel your booking of ${l.toolName}? ${l.otherPartyName} will be told`
+                            : `Cancel your request for ${l.toolName}?`;
+                        if (askSure(msg)) run(l._id, () => cancel({ loanId: l._id }));
+                      }}
+                    >
+                      {l.status === "approved" ? "Cancel booking" : "Cancel request"}
+                    </Button>
+                  )
+                }
+              />
+            );
+          })}
         </ul>
       )}
     </div>

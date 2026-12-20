@@ -15,6 +15,7 @@ export type LoanView = {
   status: Status;
   note?: string | null;
   otherPartyName?: string;
+  otherPartyContact?: string | null;
   lastActivity: { kind: string; status: string; at: number } | null;
 };
 
@@ -22,11 +23,33 @@ function isOverdue(status: Status, endDate: string) {
   return status === "approved" && endDate < todayUTC();
 }
 
-export function StatusBadge({ status, startDate, endDate }: { status: Status; startDate: string; endDate: string }) {
+// a request nobody answered before its dates passed. cant be approved anymore
+export function isExpired(loan: { status: Status; endDate: string }) {
+  return loan.status === "pending" && loan.endDate < todayUTC();
+}
+
+export function hasStarted(loan: { startDate: string }) {
+  return loan.startDate <= todayUTC();
+}
+
+type Viewer = "owner" | "borrower" | "admin";
+
+export function StatusBadge({
+  status,
+  startDate,
+  endDate,
+  viewer = "admin",
+}: {
+  status: Status;
+  startDate: string;
+  endDate: string;
+  viewer?: Viewer;
+}) {
   if (isOverdue(status, endDate)) return <Badge tone="red">Overdue</Badge>;
+  if (isExpired({ status, endDate })) return <Badge>Expired</Badge>;
   if (status === "approved" && startDate > todayUTC()) return <Badge tone="blue">Approved</Badge>;
   const map: Record<Status, ReactNode> = {
-    pending: <Badge tone="amber">Waiting for owner</Badge>,
+    pending: <Badge tone="amber">{viewer === "owner" ? "New request" : viewer === "borrower" ? "Waiting for owner" : "Pending"}</Badge>,
     approved: <Badge tone="green">On loan</Badge>,
     declined: <Badge>Declined</Badge>,
     cancelled: <Badge>Cancelled</Badge>,
@@ -37,7 +60,8 @@ export function StatusBadge({ status, startDate, endDate }: { status: Status; st
 
 // where the loan is in its life, so people dont have to guess what happens next
 function Timeline({ status, startDate, endDate }: { status: Status; startDate: string; endDate: string }) {
-  if (status === "declined" || status === "cancelled") {
+  const expired = isExpired({ status, endDate });
+  if (status === "declined" || status === "cancelled" || expired) {
     return (
       <ol className="flex items-center gap-2 text-[11px] text-stone-400">
         <li className="flex items-center gap-1.5">
@@ -47,7 +71,7 @@ function Timeline({ status, startDate, endDate }: { status: Status; startDate: s
         <span className="h-px w-6 bg-stone-200" />
         <li className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-stone-400" />
-          {status === "declined" ? "Declined" : "Cancelled"}
+          {expired ? "Expired" : status === "declined" ? "Declined" : "Cancelled"}
         </li>
       </ol>
     );
@@ -96,14 +120,22 @@ export function ActivityLine({ activity }: { activity: LoanView["lastActivity"] 
 export function LoanRow({
   loan,
   who,
+  viewer,
   actions,
   actionsTour,
+  hint,
+  hintTone = "warn",
+  error,
   index = 0,
 }: {
   loan: LoanView;
   who: string;
+  viewer: Viewer;
   actions?: ReactNode;
   actionsTour?: string;
+  hint?: ReactNode;
+  hintTone?: "info" | "warn";
+  error?: string | null;
   index?: number;
 }) {
   return (
@@ -111,7 +143,7 @@ export function LoanRow({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
-            {loan.toolName} <StatusBadge status={loan.status} startDate={loan.startDate} endDate={loan.endDate} />
+            {loan.toolName} <StatusBadge status={loan.status} startDate={loan.startDate} endDate={loan.endDate} viewer={viewer} />
           </p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-stone-500">
             <span className="inline-flex items-center gap-1">
@@ -133,6 +165,16 @@ export function LoanRow({
           </div>
         )}
       </div>
+      {hint && (
+        <p
+          className={`mt-3 rounded-xl px-3 py-2 text-sm ring-1 ${
+            hintTone === "info" ? "bg-leaf-50 text-leaf-700 ring-leaf-100" : "bg-amber-50 text-amber-800 ring-amber-100"
+          }`}
+        >
+          {hint}
+        </p>
+      )}
+      {error && <p className="anim-pop mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">{error}</p>}
       {loan.note && (
         <p className="relative mt-3 rounded-xl rounded-tl-sm bg-sun-50 px-3 py-2 text-sm text-stone-700">&ldquo;{loan.note}&rdquo;</p>
       )}
