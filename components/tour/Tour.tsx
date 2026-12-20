@@ -22,12 +22,15 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const [missing, setMissing] = useState(false);
   const [ready, setReady] = useState(false);
   const elRef = useRef<Element | null>(null);
+  // the route we pushed for the current step, to tell our navigation apart from the user's
+  const pushedFor = useRef<string | null>(null);
 
   const start = useCallback((id: string) => {
     const g = findGuide(id);
     if (!g) return;
     setRect(null);
     setReady(false);
+    pushedFor.current = null;
     setIndex(0);
     setGuide(g);
   }, []);
@@ -44,6 +47,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       if (!guide) return;
       if (to >= guide.steps.length) return close();
       setReady(false);
+      pushedFor.current = null;
       setIndex(Math.max(0, to));
     },
     [guide, close],
@@ -62,9 +66,16 @@ export function TourProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!step) return;
     if (step.route && path !== step.route) {
+      if (pushedFor.current === step.route) {
+        // we already took them there and now they went somewhere else (back button), let them go
+        const t = setTimeout(close, 0);
+        return () => clearTimeout(t);
+      }
+      pushedFor.current = step.route;
       router.push(step.route);
       return; // runs again when path changes
     }
+    if (step.route) pushedFor.current = step.route;
     let cancelled = false;
     let tries = 0;
     let timer: ReturnType<typeof setTimeout>;
@@ -95,7 +106,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [step, path, router]);
+  }, [step, path, router, close]);
 
   // keep the spotlight on the element when scrolling / resizing
   useEffect(() => {
