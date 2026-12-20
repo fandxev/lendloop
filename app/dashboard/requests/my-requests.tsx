@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { askSure } from "@/lib/labels";
@@ -12,6 +13,22 @@ export default function MyRequestsPage() {
   const loans = useQuery(api.loans.myRequests);
   const cancel = useMutation(api.loans.cancel);
   const { busyId, errorFor, run } = useRunner();
+
+  // opening this page clears the number on the tab. we keep the previous "seen" time
+  // to mark the cards that changed since the last visit
+  const markSeen = useMutation(api.activity.markSeen);
+  const updates = useQuery(api.activity.badges)?.updates;
+  const [since, setSince] = useState<number | null>(null);
+  useEffect(() => {
+    if (updates === undefined) return;
+    if (since !== null && updates === 0) return;
+    markSeen({ what: "requests" }).then((prev) => setSince((s) => s ?? prev ?? 0));
+  }, [updates, since, markSeen]);
+  const isFresh = (l: NonNullable<typeof loans>[number]) =>
+    since !== null &&
+    l.decidedAt !== null &&
+    l.decidedAt > since &&
+    (l.status === "approved" || l.status === "declined" || (l.status === "cancelled" && l.cancelReason !== "borrower"));
 
   return (
     <div className="space-y-4">
@@ -39,6 +56,7 @@ export default function MyRequestsPage() {
                 key={l._id}
                 index={i}
                 loan={l}
+                fresh={isFresh(l)}
                 viewer="borrower"
                 who={`from ${l.otherPartyName}`}
                 error={errorFor(l._id)}

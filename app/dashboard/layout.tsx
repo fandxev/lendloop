@@ -11,6 +11,7 @@ import { Logo } from "@/components/icons";
 import { EmptyArt } from "@/components/illustrations";
 import { TourProvider } from "@/components/tour/Tour";
 import { QuickGuide } from "@/components/tour/QuickGuide";
+import { Toasts } from "@/components/Toasts";
 import { setSoundOn, useChimeOnIncrease, useSoundOn, useTitleCount } from "@/lib/notifySound";
 
 const NAV = [
@@ -50,10 +51,16 @@ function SoundToggle() {
 function Nav() {
   const path = usePathname();
   const me = useQuery(api.users.me);
-  // live, convex pushes the new number as soon as someone sends a request
-  const incoming = useQuery(api.loans.pendingIncomingCount);
-  useChimeOnIncrease(incoming);
-  useTitleCount(incoming);
+  // live, convex pushes new numbers as soon as something happens
+  const badges = useQuery(api.activity.badges);
+  const total = badges ? badges.incoming + badges.updates + badges.failures : undefined;
+  useChimeOnIncrease(total);
+  useTitleCount(total);
+  const countFor: Record<string, number> = {
+    "nav-incoming": badges?.incoming ?? 0,
+    "nav-requests": badges?.updates ?? 0,
+    "nav-admin": badges?.failures ?? 0,
+  };
   const items = me?.role === "admin" ? [...NAV, { href: "/dashboard/admin", label: "Admin", tour: "nav-admin" }] : NAV;
   return (
     <nav className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto rounded-2xl bg-white/70 p-1 ring-1 ring-stone-200/80">
@@ -69,15 +76,15 @@ function Nav() {
             }`}
           >
             {n.label}
-            {n.tour === "nav-incoming" && incoming ? (
+            {countFor[n.tour] ? (
               <span
-                key={incoming}
-                aria-label={`${incoming} new`}
+                key={countFor[n.tour]}
+                aria-label={`${countFor[n.tour]} new`}
                 className={`anim-pop ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold ${
-                  active ? "bg-white text-leaf-700" : "bg-sun-500 text-white"
+                  active ? "bg-white text-leaf-700" : n.tour === "nav-admin" ? "bg-red-500 text-white" : "bg-sun-500 text-white"
                 }`}
               >
-                {incoming > 9 ? "9+" : incoming}
+                {countFor[n.tour] > 9 ? "9+" : countFor[n.tour]}
               </span>
             ) : null}
           </Link>
@@ -120,6 +127,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <Nav />
             <div className="py-6 pb-24">{children}</div>
             <QuickGuide />
+            <Toasts />
           </TourProvider>
         </EnsureUser>
       </Authenticated>

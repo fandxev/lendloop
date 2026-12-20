@@ -205,6 +205,8 @@ async function shape(ctx: QueryCtx, loan: Doc<"loans">, viewerId: Id<"users">) {
     // contact only once both sides agreed (approved), they need it to arrange the hand over.
     // before that, and after it's done, nobody sees the other person's email
     otherPartyContact: loan.status === "approved" ? (other?.email ?? null) : null,
+    decidedAt: loan.decidedAt ?? null,
+    cancelReason: loan.cancelReason ?? null,
     lastActivity: await lastActivity(ctx, loan._id),
   };
 }
@@ -232,21 +234,6 @@ export const incoming = query({
       .order("desc")
       .take(100);
     return Promise.all(loans.map((l) => shape(ctx, l, viewer._id)));
-  },
-});
-
-// for the little number on the "Incoming requests" tab. only requests that still can be answered
-export const pendingIncomingCount = query({
-  args: {},
-  handler: async (ctx) => {
-    const viewer = await requireUser(ctx);
-    const mine = await ctx.db
-      .query("loans")
-      .withIndex("by_owner", (q) => q.eq("ownerId", viewer._id))
-      .order("desc")
-      .take(200);
-    const today = todayUTC();
-    return mine.filter((l) => l.status === "pending" && l.endDate >= today).length;
   },
 });
 

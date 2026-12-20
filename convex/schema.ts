@@ -11,6 +11,9 @@ export default defineSchema({
     email: v.optional(v.string()),
     role: v.union(v.literal("user"), v.literal("admin")),
     trustedLender: v.boolean(),
+    // when they last looked, for the little numbers on the tabs
+    requestsSeenAt: v.optional(v.number()),
+    failuresSeenAt: v.optional(v.number()),
   }).index("by_token", ["tokenIdentifier"]),
 
   tools: defineTable({

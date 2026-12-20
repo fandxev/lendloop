@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { CATEGORY_LABEL, formatDay, timeAgo } from "@/lib/labels";
@@ -14,6 +14,7 @@ const TABS = ["Loans", "Listings", "Lenders", "Automation"] as const;
 export default function AdminPage() {
   const me = useQuery(api.users.me);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Loans");
+  const failures = useQuery(api.activity.badges)?.failures ?? 0;
 
   if (me === undefined) return <Loading />;
   // just UX, the queries below throw FORBIDDEN for non admins anyway
@@ -27,11 +28,16 @@ export default function AdminPage() {
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+            className={`inline-flex items-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
               tab === t ? "bg-white text-ink shadow-sm" : "text-stone-500 hover:text-ink"
             }`}
           >
             {t}
+            {t === "Automation" && failures > 0 && (
+              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white">
+                {failures}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -154,6 +160,12 @@ function Lenders() {
 
 function AutomationFailures() {
   const failures = useQuery(api.automation.recentFailures);
+  const markSeen = useMutation(api.activity.markSeen);
+  // looking at this list counts as seen, clears the red number. again when new ones come in
+  const unseen = useQuery(api.activity.badges)?.failures ?? 0;
+  useEffect(() => {
+    markSeen({ what: "failures" });
+  }, [unseen, markSeen]);
   if (failures === undefined) return <Loading />;
   if (failures.length === 0) return <Empty art="wave" title="All good">No failed automations</Empty>;
   return (
