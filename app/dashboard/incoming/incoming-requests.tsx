@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { askSure, formatRange, rangesOverlap } from "@/lib/labels";
+import { askSure, formatDay, formatRange, rangesOverlap } from "@/lib/labels";
 import { Button, Empty, Loading, PageHeader, SectionTitle } from "@/components/ui";
 import { LoanRow, hasStarted, isExpired } from "@/components/LoanRow";
 import { useRunner } from "@/lib/useRunner";
@@ -99,9 +99,11 @@ export default function IncomingPage() {
                       who={l.otherPartyName}
                       error={errorFor(l._id)}
                       hint={
-                        !started && l.otherPartyContact
-                          ? `Booked. Arrange the hand over with ${l.otherPartyName} at ${l.otherPartyContact}`
-                          : undefined
+                        !l.otherPartyContact
+                          ? undefined
+                          : !started
+                            ? `Booked. Arrange the hand over with ${l.otherPartyName} at ${l.otherPartyContact}`
+                            : `With ${l.otherPartyName} until ${formatDay(l.endDate)}. Contact: ${l.otherPartyContact}`
                       }
                       hintTone="info"
                       actionsTour={i === 0 ? "return-button" : undefined}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { askSure } from "@/lib/labels";
+import { askSure, formatDay } from "@/lib/labels";
 import { Button, Empty, Loading, PageHeader } from "@/components/ui";
 import { LoanRow, hasStarted, isExpired } from "@/components/LoanRow";
 import { useRunner } from "@/lib/useRunner";
@@ -65,7 +65,10 @@ export default function MyRequestsPage() {
                     ? `${l.otherPartyName} didn't answer before the dates passed. You can cancel this one and ask again for new days`
                     : l.status === "approved" && !hasStarted(l)
                       ? `Approved! Sort out the pick up with ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""}`
-                      : undefined
+                      : l.status === "approved"
+                        ? // same day loans need the contact too, for the pick up and for giving it back
+                          `On loan now. Contact ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""} for the pick up, and give it back by ${formatDay(l.endDate)}`
+                        : undefined
                 }
                 hintTone={isExpired(l) ? "warn" : "info"}
                 actions={
