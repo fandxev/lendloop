@@ -168,6 +168,8 @@ Each loan shows the latest automation activity, e.g. "Reminder sent 2 days ago" 
 - "Quick guide" button bottom right with step by step guides: how to borrow, how to lend, how to handle a request. A guide can jump between pages and if the thing it wants to point at isnt there yet (empty list) it explains that instead of breaking
 - The tour is a small component in `components/tour/`, no extra library. Keys: arrows to move, Esc to close
 - Illustrations are hand drawn inline SVG (`components/illustrations.tsx`), so no image assets and no license questions. Animations are CSS only and turned off when the OS has "reduce motion" on
+- In app notifications, all live from Convex (no polling): numbers on the tabs for new incoming requests, for updates on my own requests (approved, declined, cancelled by the owner) and, for admins, for failed automations. A soft chime when a number goes up (can be muted with the bell, the sound file is generated, not downloaded), the count in the browser tab title, and small toasts for what just happened, including when a borrower cancels. Cards that changed since the last visit get a "New update" mark
+- Loans close to the end date show "Due back tomorrow" / "Due back today" before they turn into "Overdue"
 - Each loan shows a small timeline (requested, approved, with borrower, returned) so nobody has to guess what happens next
 
 ## What I would change for production
