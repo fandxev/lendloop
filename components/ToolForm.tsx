@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
@@ -32,6 +32,9 @@ export function ToolForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // state updates are async, a fast double click can get in before the button is disabled.
+  // a ref flips right away (saw two listings on the VPS where the round trip is slower)
+  const sending = useRef(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -39,6 +42,8 @@ export function ToolForm({
       setError("Please give the tool a name");
       return;
     }
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -49,6 +54,7 @@ export function ToolForm({
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
+      sending.current = false;
     }
   }
 

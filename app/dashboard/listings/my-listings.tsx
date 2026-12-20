@@ -17,7 +17,7 @@ export default function MyListingsPage() {
   const [error, setError] = useState<string | null>(null);
 
   async function onDelete(t: Doc<"tools">) {
-    if (!confirm(`Delete "${t.name}"? Pending requests for it will be cancelled`)) return;
+    if (!confirm(`Delete "${t.name}"? Pending requests and upcoming bookings for it get cancelled, and the borrowers are told`)) return;
     setError(null);
     try {
       await remove({ toolId: t._id });
