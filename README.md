@@ -141,10 +141,13 @@ There is no button to become admin. It is an `internalMutation` you can only run
 
 Some other rules enforced server side: cant borrow your own tool, no past start date, max 30 days, one pending request per tool per person, no overlapping approved loans (a tool can have several bookings as long as the days dont clash), owner cant delete a tool while it is lent out. If an admin removes a listing, the open requests and bookings get cancelled and those borrowers get a notification
 
+Plans change, so: the borrower can cancel a request, or an approved booking as long as it hasnt started. The owner can cancel a booking that hasnt started too (the borrower gets told). Once it started, only "mark returned" is left. A request nobody answered before its dates passed shows as expired, cant be approved, and doesnt block asking again
+
 A tool shows as not available (and is hidden from the public page) as long as it has an approved loan that is not returned yet, even if that loan starts next week. Signed in users still see it in Browse with "Booked from ..." and can ask for other days
 
 ## Security + data minimization notes
 
+- **Contact details** of the other person (email) only show up while a loan is approved, because thats when they need to arrange the hand over. Not on a pending request, not after its returned
 - **Public page** only gets `name` and `category` of available tools. No owner, no description, no ids of users. Its a separate query (`tools.listPublic`) so the shape can't accidentally grow
 - **Signed in users** only see the first name of the other person and the Trusted badge. Emails are never sent to other users, only the admin tab shows email (needed for moderation)
 - **users table** keeps name + email only, email is there just for notifications. Role is never taken from client input
