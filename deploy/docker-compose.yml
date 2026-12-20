@@ -1,0 +1,47 @@
+# production on one small VPS: convex (self hosted) + n8n. next.js runs as a plain node service (see deploy/README.md)
+# everything listens on 127.0.0.1 only, nginx in front does https. n8n is not public at all, open it with an ssh tunnel
+services:
+  backend:
+    image: ghcr.io/convex/convex-backend:latest
+    restart: unless-stopped
+    stop_grace_period: 10s
+    ports:
+      - "127.0.0.1:3210:3210" # client api + websocket, nginx -> api.lendloop.<domain>
+      - "127.0.0.1:3211:3211" # http actions, only n8n uses these (over the docker network)
+    env_file:
+      - ./convex.env # INSTANCE_NAME, INSTANCE_SECRET, CONVEX_CLOUD_ORIGIN, CONVEX_SITE_ORIGIN
+    environment:
+      - DISABLE_BEACON=true
+      - RUST_LOG=info
+    volumes:
+      - convex_data:/convex/data
+    healthcheck:
+      test: curl -f http://localhost:3210/version
+      interval: 10s
+      start_period: 10s
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    env_file:
+      - ./n8n.env # HMAC secrets + LENDLOOP_CONVEX_SITE_URL=http://backend:3211
+    environment:
+      - GENERIC_TIMEZONE=UTC
+      - TZ=UTC
+      # only reached through an ssh tunnel on http://localhost:5678, so no secure cookie
+      - N8N_SECURE_COOKIE=false
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/workflows:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  convex_data:
+  n8n_data:

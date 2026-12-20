@@ -1,0 +1,19 @@
+# /etc/systemd/system/lendloop-web.service
+[Unit]
+Description=LendLoop web (Next.js standalone)
+After=network.target docker.service
+
+[Service]
+User=lendloop
+WorkingDirectory=/opt/lendloop/app
+EnvironmentFile=/opt/lendloop/next.env
+ExecStart=/opt/node/bin/node server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
