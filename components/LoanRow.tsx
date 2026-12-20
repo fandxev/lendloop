@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
-import { formatDay, timeAgo, todayUTC } from "@/lib/labels";
+import { formatDay, timeAgo, todayUTC, tomorrowUTC } from "@/lib/labels";
 import { Badge } from "./ui";
 import { Avatar } from "./icons";
 
@@ -16,6 +16,7 @@ export type LoanView = {
   note?: string | null;
   otherPartyName?: string;
   otherPartyContact?: string | null;
+  decidedAt?: number | null;
   lastActivity: { kind: string; status: string; at: number } | null;
 };
 
@@ -48,6 +49,9 @@ export function StatusBadge({
   if (isOverdue(status, endDate)) return <Badge tone="red">Overdue</Badge>;
   if (isExpired({ status, endDate })) return <Badge>Expired</Badge>;
   if (status === "approved" && startDate > todayUTC()) return <Badge tone="blue">Approved</Badge>;
+  // nudge both sides before it becomes overdue
+  if (status === "approved" && endDate === todayUTC()) return <Badge tone="amber">Due back today</Badge>;
+  if (status === "approved" && endDate === tomorrowUTC()) return <Badge tone="amber">Due back tomorrow</Badge>;
   const map: Record<Status, ReactNode> = {
     pending: <Badge tone="amber">{viewer === "owner" ? "New request" : viewer === "borrower" ? "Waiting for owner" : "Pending"}</Badge>,
     approved: <Badge tone="green">On loan</Badge>,
@@ -126,6 +130,7 @@ export function LoanRow({
   hint,
   hintTone = "warn",
   error,
+  fresh = false,
   index = 0,
 }: {
   loan: LoanView;
@@ -136,10 +141,17 @@ export function LoanRow({
   hint?: ReactNode;
   hintTone?: "info" | "warn";
   error?: string | null;
+  fresh?: boolean;
   index?: number;
 }) {
   return (
-    <li className="card anim-fade-up p-4" style={{ animationDelay: `${Math.min(index, 8) * 0.04}s` }}>
+    <li
+      className={`card anim-fade-up relative p-4 ${fresh ? "ring-2 ring-sun-400/60" : ""}`}
+      style={{ animationDelay: `${Math.min(index, 8) * 0.04}s` }}
+    >
+      {fresh && (
+        <span className="absolute -top-2 right-4 rounded-full bg-sun-500 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">New update</span>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold">

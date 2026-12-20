@@ -47,6 +47,10 @@ export function todayUTC() {
   return new Date().toISOString().slice(0, 10);
 }
 
+export function tomorrowUTC() {
+  return new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+}
+
 // convex throws ConvexError with {code, message}, show the message, not the stack
 export function errorMessage(err: unknown) {
   const data = (err as { data?: { message?: string } })?.data;
