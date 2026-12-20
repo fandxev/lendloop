@@ -6,6 +6,24 @@ A small neighbourhood tool lending board. People list tools they own (drill, lad
 
 Stack: Next.js (App Router) + TypeScript, Clerk for auth, Convex for data and backend logic, n8n (docker) for automation
 
+**Try it live:** https://lendloop.joyful-invite.com (sign in with Google)
+
+## In plain words
+
+Think of it like a shared shed for one street.
+
+1. You sign in with your Google account
+2. **My listings**: you add things you're ok to lend, for example a drill or a ladder
+3. **Browse**: you see what neighbours have, pick the days you need it and send a request
+4. **Incoming requests**: when someone asks for your stuff you get a little number on the tab (and a soft sound), you approve or decline
+5. Once approved both of you see each other's email to arrange the pick up. Nobody sees your email before that
+6. When the tool comes back the owner presses **Mark returned**. The borrower can press "I gave it back" so the owner gets a reminder to confirm
+7. If something is late, the borrower gets a reminder once a day
+
+Behind the scenes n8n (an automation tool) sends the messages. Every message between the app and n8n is signed with a secret, so nobody can fake one. If sending fails it tries again a few times, and if it still fails it shows up as failed for the admin instead of disappearing quietly
+
+There is a **Quick guide** button at the bottom right of the app with short step by step tours, if you get lost
+
 ## Run it locally
 
 You need Node 20+, Docker, and a free Clerk account. Convex can run fully local without an account
