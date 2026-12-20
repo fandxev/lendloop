@@ -13,11 +13,15 @@ export default function BrowsePage() {
   const [category, setCategory] = useState<CategoryKey | undefined>();
   const [borrowing, setBorrowing] = useState<{ id: Id<"tools">; name: string } | null>(null);
   const tools = useQuery(api.tools.list, { category });
+  // the guide points at the first button you can actually press
+  const firstAskable = tools?.find((t) => !t.isMine && !t.iRequested)?._id;
 
   return (
     <div className="space-y-5">
       <PageHeader title="Around the neighbourhood" subtitle="Things your neighbours are happy to lend. Ask for the days you need" />
-      <CategoryFilter value={category} onChange={setCategory} />
+      <div data-tour="category-filter">
+        <CategoryFilter value={category} onChange={setCategory} />
+      </div>
       {tools === undefined ? (
         <Loading />
       ) : tools.length === 0 ? (
@@ -25,7 +29,7 @@ export default function BrowsePage() {
           Maybe you have one? List it from My listings and your neighbours will see it here
         </Empty>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2" data-tour="tool-list">
           {tools.map((t, i) => (
             <li
               key={t._id}
@@ -58,7 +62,12 @@ export default function BrowsePage() {
                       Requested ✓
                     </Button>
                   ) : (
-                    <Button onClick={() => setBorrowing({ id: t._id, name: t.name })}>Ask to borrow</Button>
+                    <Button
+                      data-tour={t._id === firstAskable ? "borrow-button" : undefined}
+                      onClick={() => setBorrowing({ id: t._id, name: t.name })}
+                    >
+                      Ask to borrow
+                    </Button>
                   ))}
               </div>
             </li>
