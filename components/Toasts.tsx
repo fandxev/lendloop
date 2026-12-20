@@ -15,6 +15,8 @@ function describe(i: FeedItem): Omit<Toast, keyof FeedItem> {
       return { text: `${i.who} wants to borrow your ${i.toolName}`, href: "/dashboard/incoming", tone: "info" };
     case "return_reported":
       return { text: `${i.who} says the ${i.toolName} is back. Please confirm`, href: "/dashboard/incoming", tone: "info" };
+    case "removed_by_admin":
+      return { text: `An admin removed your listing ${i.toolName}`, href: "/dashboard/listings", tone: "bad" };
     case "cancelled_by_borrower":
       return { text: `${i.who} cancelled the request for ${i.toolName}`, href: "/dashboard/incoming", tone: "info" };
     case "approved":

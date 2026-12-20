@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Doc } from "@/convex/_generated/dataModel";
-import { CATEGORY_LABEL, CONDITION_LABEL, errorMessage } from "@/lib/labels";
+import { CATEGORY_LABEL, CONDITION_LABEL, errorMessage, timeAgo } from "@/lib/labels";
 import { AvailabilityBadge, Button, Empty, ErrorNote, Loading, PageHeader } from "@/components/ui";
 import { CategoryIcon } from "@/components/icons";
 import { ToolForm } from "@/components/ToolForm";
@@ -13,6 +13,7 @@ import { ToolForm } from "@/components/ToolForm";
 export default function MyListingsPage() {
   const tools = useQuery(api.tools.mine);
   const remove = useMutation(api.tools.remove);
+  const removed = useQuery(api.tools.removedByAdmin);
   const [editing, setEditing] = useState<Doc<"tools"> | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +39,12 @@ export default function MyListingsPage() {
         }
       />
       <ErrorNote>{error}</ErrorNote>
+      {removed?.map((r) => (
+        <p key={r._id} className="anim-fade rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-100">
+          An admin removed your listing <b>{r.toolName}</b> {timeAgo(r.removedAt)}. Open requests for it were cancelled and the
+          borrowers were told
+        </p>
+      ))}
 
       {tools === undefined ? (
         <Loading />

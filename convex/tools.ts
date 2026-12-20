@@ -198,5 +198,24 @@ export const remove = mutation({
       await queueLoanNotification(ctx, loan._id, "cancelled");
     }
     await ctx.db.delete("tools", toolId);
+    if (!isOwner) {
+      // admin moderation, tell the owner instead of the listing just vanishing
+      await ctx.db.insert("removedListings", { ownerId: tool.ownerId, toolName: tool.name, removedAt: Date.now() });
+    }
+  },
+});
+
+// listings an admin removed lately, shown on My listings
+export const removedByAdmin = query({
+  args: {},
+  handler: async (ctx) => {
+    const viewer = await requireUser(ctx);
+    const since = Date.now() - 14 * 86_400_000;
+    const rows = await ctx.db
+      .query("removedListings")
+      .withIndex("by_owner", (q) => q.eq("ownerId", viewer._id).gte("removedAt", since))
+      .order("desc")
+      .take(10);
+    return rows.map((r) => ({ _id: r._id, toolName: r.toolName, removedAt: r.removedAt }));
   },
 });

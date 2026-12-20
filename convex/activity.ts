@@ -72,7 +72,7 @@ export const markSeen = mutation({
 
 type Item = {
   key: string;
-  type: "requested" | "cancelled_by_borrower" | "return_reported" | "approved" | "declined" | "cancelled_by_owner" | "listing_removed";
+  type: "requested" | "cancelled_by_borrower" | "return_reported" | "removed_by_admin" | "approved" | "declined" | "cancelled_by_owner" | "listing_removed";
   toolName: string;
   who: string;
   at: number;
@@ -96,6 +96,14 @@ export const feed = query({
       } else if (l.status === "cancelled" && l.cancelReason === "borrower" && l.decidedAt) {
         items.push({ key: `${l._id}:cancelled_by_borrower`, type: "cancelled_by_borrower", toolName: l.toolName, who: await firstName(l.borrowerId), at: l.decidedAt });
       }
+    }
+    const removed = await ctx.db
+      .query("removedListings")
+      .withIndex("by_owner", (q) => q.eq("ownerId", viewer._id))
+      .order("desc")
+      .take(5);
+    for (const r of removed) {
+      items.push({ key: `${r._id}:removed`, type: "removed_by_admin", toolName: r.toolName, who: "An admin", at: r.removedAt });
     }
     for (const l of asBorrower.slice(0, 15)) {
       if (!isNewsForBorrower(l)) continue;

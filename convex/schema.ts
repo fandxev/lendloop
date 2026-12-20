@@ -56,6 +56,14 @@ export default defineSchema({
     .index("by_borrower", ["borrowerId"])
     .index("by_status_end", ["status", "endDate"]),
 
+  // when an admin takes down someone's listing the owner should know why it's gone.
+  // only the name is kept, the tool itself is deleted
+  removedListings: defineTable({
+    ownerId: v.id("users"),
+    toolName: v.string(),
+    removedAt: v.number(),
+  }).index("by_owner", ["ownerId", "removedAt"]),
+
   // what the automations did. written by convex (outgoing webhook) and by n8n (write backs).
   // `key` is the idempotency key, retries with the same key update the same row
   automationEvents: defineTable({
