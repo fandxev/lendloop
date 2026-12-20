@@ -41,7 +41,7 @@ export default defineSchema({
     note: v.optional(v.string()),
     status: loanStatusValidator,
     // who cancelled, so the right person gets told
-    cancelReason: v.optional(v.union(v.literal("borrower"), v.literal("listing_removed"))),
+    cancelReason: v.optional(v.union(v.literal("borrower"), v.literal("owner"), v.literal("listing_removed"))),
     decidedAt: v.optional(v.number()),
     returnedAt: v.optional(v.number()),
   })

@@ -27,12 +27,13 @@ export const request = mutation({
       badInput(`Max ${MAX_LOAN_DAYS} days per loan`);
     }
 
-    // one open request per tool per person, avoid spamming the owner
+    // one open request per tool per person, avoid spamming the owner.
+    // an old request whose dates already passed doesnt count, it can never be approved anyway
     const myPending = await ctx.db
       .query("loans")
       .withIndex("by_tool", (q) => q.eq("toolId", toolId).eq("status", "pending"))
       .take(100);
-    if (myPending.some((l) => l.borrowerId === viewer._id)) {
+    if (myPending.some((l) => l.borrowerId === viewer._id && l.endDate >= todayUTC())) {
       badInput("You already have a pending request for this tool");
     }
 
@@ -65,12 +66,17 @@ async function loadLoan(ctx: QueryCtx, loanId: Id<"loans">) {
   return loan;
 }
 
-async function setStatus(ctx: MutationCtx, loan: Doc<"loans">, status: Doc<"loans">["status"]) {
+async function setStatus(
+  ctx: MutationCtx,
+  loan: Doc<"loans">,
+  status: Doc<"loans">["status"],
+  cancelReason?: Doc<"loans">["cancelReason"],
+) {
   const now = Date.now();
   await ctx.db.patch("loans", loan._id, {
     status,
     ...(status === "returned" ? { returnedAt: now } : { decidedAt: now }),
-    ...(status === "cancelled" ? { cancelReason: "borrower" as const } : {}),
+    ...(status === "cancelled" ? { cancelReason } : {}),
   });
   await queueLoanNotification(ctx, loan._id, status);
 }
@@ -94,6 +100,7 @@ export const approve = mutation({
     const loan = await loadLoan(ctx, loanId);
     if (loan.ownerId !== viewer._id) forbidden("Only the owner can approve");
     if (loan.status !== "pending") badInput(`Request is already ${loan.status}`);
+    if (loan.endDate < todayUTC()) badInput("Those dates already passed, you can decline it");
 
     const tool = await ctx.db.get("tools", loan.toolId);
     if (!tool) notFound("Tool");
@@ -124,14 +131,34 @@ export const decline = mutation({
   },
 });
 
+// plans change. the borrower can pull out while it's waiting, or after approval as long as
+// the loan hasnt started yet (once they have the tool, the owner marks it returned)
 export const cancel = mutation({
   args: { loanId: v.id("loans") },
   handler: async (ctx, { loanId }) => {
     const viewer = await requireUser(ctx);
     const loan = await loadLoan(ctx, loanId);
     if (loan.borrowerId !== viewer._id) forbidden("Only the borrower can cancel");
-    if (loan.status !== "pending") badInput("Only pending requests can be cancelled");
-    await setStatus(ctx, loan, "cancelled");
+    const futureBooking = loan.status === "approved" && loan.startDate > todayUTC();
+    if (loan.status !== "pending" && !futureBooking) {
+      badInput(loan.status === "approved" ? "It already started, the owner marks it returned when you bring it back" : `Request is already ${loan.status}`);
+    }
+    await setStatus(ctx, loan, "cancelled", "borrower");
+    if (futureBooking) await refreshAvailability(ctx, loan.toolId);
+  },
+});
+
+// owner side of the same thing: something came up, the tool cant be lent on those days after all
+export const cancelBooking = mutation({
+  args: { loanId: v.id("loans") },
+  handler: async (ctx, { loanId }) => {
+    const viewer = await requireUser(ctx);
+    const loan = await loadLoan(ctx, loanId);
+    if (loan.ownerId !== viewer._id) forbidden("Only the owner can cancel a booking");
+    if (loan.status !== "approved") badInput(`Request is already ${loan.status}`);
+    if (loan.startDate <= todayUTC()) badInput("It already started, mark it returned when you get it back");
+    await setStatus(ctx, loan, "cancelled", "owner");
+    await refreshAvailability(ctx, loan.toolId);
   },
 });
 
@@ -143,6 +170,7 @@ export const markReturned = mutation({
     // the owner confirm it, they are the one who get the tool back
     if (loan.ownerId !== viewer._id) forbidden("Only the owner can mark it returned");
     if (loan.status !== "approved") badInput("Only an approved loan can be returned");
+    if (loan.startDate > todayUTC()) badInput("This loan hasnt started yet, cancel the booking instead");
 
     await setStatus(ctx, loan, "returned");
     await refreshAvailability(ctx, loan.toolId);
@@ -174,6 +202,9 @@ async function shape(ctx: QueryCtx, loan: Doc<"loans">, viewerId: Id<"users">) {
     status: loan.status,
     // overdue is computed on read, nothing stored
     otherPartyName: other ? other.name.split(" ")[0] : "Unknown",
+    // contact only once both sides agreed (approved), they need it to arrange the hand over.
+    // before that, and after it's done, nobody sees the other person's email
+    otherPartyContact: loan.status === "approved" ? (other?.email ?? null) : null,
     lastActivity: await lastActivity(ctx, loan._id),
   };
 }

@@ -49,8 +49,11 @@ export const buildPayload = internalQuery({
     if (!loan) return null;
 
     const status = event.key.split(":")[2] as LoanStatus;
-    const removed = status === "cancelled" && loan.cancelReason === "listing_removed";
-    const to = removed ? "borrower" : RECIPIENT[status];
+    // a cancel can come from either side (or an admin removing the listing), tell the other one
+    const reason = status === "cancelled" ? loan.cancelReason : undefined;
+    const to = reason === "listing_removed" || reason === "owner" ? "borrower" : RECIPIENT[status];
+    const type =
+      reason === "listing_removed" ? "loan.listing_removed" : reason === "owner" ? "loan.cancelled_by_owner" : `loan.${status}`;
     const [recipient, other] = await Promise.all([
       ctx.db.get("users", to === "owner" ? loan.ownerId : loan.borrowerId),
       ctx.db.get("users", to === "owner" ? loan.borrowerId : loan.ownerId),
@@ -62,7 +65,7 @@ export const buildPayload = internalQuery({
       attempts: event.attempts,
       body: {
         eventKey: event.key,
-        type: removed ? "loan.listing_removed" : `loan.${status}`,
+        type,
         loanId: loan._id,
         toolName: loan.toolName,
         startDate: loan.startDate,
