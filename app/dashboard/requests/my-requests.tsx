@@ -71,16 +71,20 @@ export default function MyRequestsPage() {
                 hint={
                   isExpired(l)
                     ? `${l.otherPartyName} didn't answer before the dates passed. You can cancel this one and ask again for new days`
-                    : l.returnReportedAt
-                      ? `You told ${l.otherPartyName} it's back. Once they confirm, this one is done`
-                      : l.status === "approved" && !hasStarted(l)
-                        ? `Approved! Sort out the pick up with ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""}`
-                        : l.status === "approved"
-                          ? // same day loans need the contact too, for the pick up and for giving it back
-                            `On loan now. Contact ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""} for the pick up, and give it back by ${formatDay(l.endDate)}`
-                          : undefined
+                    : l.status === "cancelled" && l.cancelReason === "owner"
+                      ? `${l.otherPartyName} had to cancel this booking. You can ask again for other days`
+                      : l.status === "cancelled" && l.cancelReason === "listing_removed"
+                        ? "This listing was removed, so the request got cancelled"
+                        : l.returnReportedAt
+                          ? `You told ${l.otherPartyName} it's back. Once they confirm, this one is done`
+                          : l.status === "approved" && !hasStarted(l)
+                            ? `Approved! Sort out the pick up with ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""}`
+                            : l.status === "approved"
+                              ? // same day loans need the contact too, for the pick up and for giving it back
+                                `On loan now. Contact ${l.otherPartyName}${l.otherPartyContact ? ` at ${l.otherPartyContact}` : ""} for the pick up, and give it back by ${formatDay(l.endDate)}`
+                              : undefined
                 }
-                hintTone={isExpired(l) ? "warn" : "info"}
+                hintTone={isExpired(l) || (l.status === "cancelled" && l.cancelReason !== "borrower") ? "warn" : "info"}
                 actions={
                   canReport ? (
                     <Button
